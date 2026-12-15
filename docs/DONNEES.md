@@ -19,3 +19,16 @@ Le repère local est tourné le long du littoral. La conversion historique appro
 Le relief est synthétique et certaines hauteurs ont été estimées. La place du Casino a été nivelée et son monument modélisé à la main. Le fichier PBF brut et le convertisseur temporaire ne figuraient pas dans le dépôt. La carte intégrée suffit pour compiler et jouer. Pour actualiser les données, conserver une sauvegarde et vérifier le schéma, les accès, les zones piétonnes, les quais et l’altitude avant de remplacer le JSON.
 
 Le mode Missions emploie la carte dessinée à la main de [monde.js](../src/monde.js). Les itinéraires d’aide sont fixes. Les deux modes utilisent des repères distincts.
+
+## Revêtements et vues réelles
+
+La carte d’exploration utilise deux textures de [Poly Haven sous CC0](https://polyhaven.com/license). Les fichiers JPEG 1K sont distribués avec le projet dans [assets/rue](../assets/rue/) et le HTML compilé.
+
+- [Asphalt 02](https://polyhaven.com/a/asphalt_02) donne son grain à l’enrobé.
+- [Pavement 01](https://polyhaven.com/a/pavement_01) dessine les dalles des places et trottoirs.
+
+Ces matériaux génériques ne proviennent pas de prises de vue de Monaco. Pour les façades, privilégier les photographies d’origine avec droits d’adaptation et de diffusion. Conserver pour chaque prise de vue le lieu, l’orientation, l’auteur et les conditions de réutilisation.
+
+Le lien **Street View ↗** du survol convertit le centre de la vue vers le repère latitude et longitude par la transformation inverse ci-dessus. Il utilise [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) sans clé. Le lien ne transmet que la position choisie sur la maquette quand on l’ouvre. Le panorama disponible peut être éloigné, notamment en mer ou sur une voie privée. Les [consignes de Google](https://about.google/brand-resource-center/products-and-services/geo-guidelines/) excluent la copie des panoramas comme textures par capture ou extraction.
+
+Pour un survol connecté, [Cesium ion](https://cesium.com/learn/ion/content-usage-and-attribution-guide/) propose des tuiles 3D de différents fournisseurs. Vérifier la couverture de Monaco et les conditions de l’offre avant tout prototype. Les [conditions applicables aux contenus de Google dans Cesium](https://cesium.com/legal/terms-for-google/) limitent la copie et le stockage. [L’API Map Tiles de Google en direct](https://developers.google.com/maps/comms/eea/map-tiles) ne propose pas les tuiles photoréalistes aux nouveaux projets soumis aux conditions de l’EEE. Aucune clé et aucune tuile distante ne sont requises ici.

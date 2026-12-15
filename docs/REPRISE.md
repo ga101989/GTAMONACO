@@ -2,6 +2,13 @@
 
 Depuis la racine du dépôt, exécuter `npm ci`, `npm test`, `npm run build` puis `npm run dev`. Ouvrir l’URL affichée avec `?survol` pour voir les quais ou `?missions` pour la campagne. Une nouvelle compilation est nécessaire après chaque modification.
 
+## Population, circuit et revêtements
+
+- [PNJ](PNJ.md) décrit le fichier optimisé, les 23 modèles, la marche et les tests. Les sources individuelles restent facultatives pour reconstruire le jeu.
+- [Circuit](CIRCUIT.md) indique les voies OSM utilisées pour les deux portiques, le damier, les 14 places et les glissières. Les cartes des jeux de référence restent hors du dépôt.
+- [Données](DONNEES.md) précise la provenance des deux revêtements CC0 et le fonctionnement du lien Street View depuis le survol. Cesium reste une piste pour un affichage connecté.
+- Contrôler le départ à pied au Casino puis en voiture, les deux modes, la vue de départ et les glissières du Fairmont. Le test Node ne compile pas les shaders WebGL.
+
 ## Garage et modèles des joueurs
 
 Les quatre [GLB optimisés et leurs crédits](../assets/voitures/README.md) suffisent pour la compilation hors ligne une fois les dépendances installées. Le HTML embarque le décodeur Meshopt, les géométries et les textures WebP. Les originaux ne sont pas inclus. Pour refaire la conversion avec les mêmes fichiers source, lancer `node voitures.mjs "/chemin/vers/les GLB"`, puis les tests et la compilation. Les numéros de nœuds et de matériaux dans ce script dépendent de la version des fichiers fournis.
@@ -16,7 +23,7 @@ Les quatre [GLB optimisés et leurs crédits](../assets/voitures/README.md) suff
 
 Le mode libre couvre l’extrait OSM de Monaco. Une unité horizontale correspond approximativement à un mètre. Les coordonnées sont détaillées dans [DONNEES.md](DONNEES.md). Le relief de la grille reste synthétique. Les fonctions de rendu et de conduite lisent la même correction locale des deux ports dans [quais.js](../src/quais.js). La base géographique livrée dans dist reste inchangée.
 
-Les [six références visuelles](../references/) montrent une maquette stylisée. Le plan du port sert de référence pour les alignements, les trois vues des quais pour les yachts et les gradins, la vue en hauteur pour les terrasses et la planche d’objets pour les familles d’immeubles. Ces images ne sont pas géoréférencées. Le jeu n’envoie aucune requête à Street View et n’utilise pas les JPG comme textures.
+Les [six références visuelles](../references/) montrent une maquette stylisée. Le plan du port sert de référence pour les alignements, les trois vues des quais pour les yachts et les gradins, la vue en hauteur pour les terrasses et la planche d’objets pour les familles d’immeubles. Ces images ne sont pas géoréférencées. Ces six références ne sont pas utilisées comme textures. Seul un clic sur le lien du survol ouvre Google Maps.
 
 Les 1 423 emprises partagent quatre familles de façades. Les proportions, couleurs et balcons varient. Les deux marinas utilisent huit pontons et deux familles de yachts. Les 280 bateaux comprennent 21 unités au large. Le long du circuit, sept tribunes, dix garages et une piscine sont intégrés au masque d’obstacles. Les vibreurs et le mobilier restent décoratifs.
 

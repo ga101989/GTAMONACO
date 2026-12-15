@@ -1,3 +1,6 @@
+import { animateCrowd } from "./pnj.js";
+import stone from "../assets/rue/pavement_01_diff_1k.jpg";
+import asphalt from "../assets/rue/asphalt_02_diff_1k.jpg";
 import { garage } from "./garage.js";
 import { equip } from "./parc.js";
 import { survol } from "./survol.js";
@@ -76,7 +79,7 @@ sun.shadow.normalBias = 0.09;
 sun.shadow.bias = -0.0002;
 sun.shadow.autoUpdate = false;
 scene.fog = new T.FogExp2(0xffedda, 0.00275);
-const city = real ? monaco(scene) : world(scene),
+const city = real ? monaco(scene, gl ? {asphalt, stone} : null) : world(scene),
   run = game(scene, city),
   keys = run.keys,
   audio = sounds();
@@ -148,6 +151,7 @@ function toggleFlight() {
   }
 }
 el("fly").onclick = el("land").onclick = toggleFlight;
+const crowd = gl ? animateCrowd(scene) : null;
 const showroom = gl ? garage(renderer,scene,run.cars) : null;
 let fromGarage, garageCar;
 function openGarage(){
@@ -473,6 +477,7 @@ function frame(now) {
   });
   city.update(camera, night);
   showroom?.update(camera,night);
+  crowd?.(camera,dt);
   if (gl) renderer.render(scene, camera);
   else renderer.draw(city, run, yaw, state, night, time);
   frames++;

@@ -4,6 +4,9 @@
 
 ## Ajouts de l’édition locale 3D
 
+- [PNJ](docs/PNJ.md), [placement](src/population.js), [articulations](src/articulations.js), [chargement](src/pnj.js) et [tests](pnj-test.mjs)
+- [Grille et portiques du circuit](src/circuit.js) et [repères](docs/CIRCUIT.md)
+
 - [Survol](src/survol.js) et [intégration de la caméra](src/main.js)
 - [Façades et terrasses](src/architecture.js), [chaussées de proximité](src/chaussee.js) et [coteaux et digues](src/littoral.js)
 - [Niveaux des quais et circuit](src/quais.js), [mouillages](src/ports.js) et [géométrie des yachts](src/riviera.js)

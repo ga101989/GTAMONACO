@@ -1,7 +1,8 @@
 import * as T from "three";
-import { circuit, height } from "./monde.js";
-import { vehicle, model, pose, touches, delta, dist } from "./vehicules.js";
-export function traffic(scene, cars) {
+import { population } from "./population.js";
+import { circuit } from "./monde.js";
+import { vehicle, pose, touches, delta, dist } from "./vehicules.js";
+export function traffic(scene, cars, city) {
   const path = new T.CatmullRomCurve3(
     circuit.slice(0, -1).map(([x, z]) => new T.Vector3(x, 0, z)),
     true,
@@ -36,50 +37,8 @@ export function traffic(scene, cars) {
     pose(v);
     cars.push(v);
   }
-  const people = [];
-  const walks = [
-    [-104, 1, 80],
-    [-85, 24, 96],
-    [253, 410, -18],
-    [42, 162, -4.8],
-    [-396, -306, 106],
-    [81, 156, -67],
-    [74, 169, -50],
-    [256, 398, -34],
-    [-164, -44, 72],
-  ];
-  walks.forEach(([a, b, c], j) => {
-    for (let i = 0; i < 4; i++) {
-      const root = model("ped" + i, (box) => {
-        box(
-          0,
-          1.08,
-          0,
-          0.49,
-          0.72,
-          0.31,
-          [0xdec59c, 0x6a9d88, 0xeb765b, 0x4d73a0][i],
-        );
-        box(0, 1.61, 0, 0.33, 0.36, 0.33, 0xbc835f);
-        box(0, 1.8, 0, 0.36, 0.16, 0.35, 0x372b2c);
-        for (const s of [-1, 1])
-          box(s * 0.12, 0.42, s * 0.055, 0.19, 0.84, 0.22, 0x253448);
-      });
-      scene.add(root);
-      people.push({
-        root,
-        a,
-        b,
-        c,
-        vertical: j < 2 || j === 8,
-        t: (i + 0.3) / 4,
-        sign: i % 2 ? 1 : -1,
-      });
-    }
-  });
-  let clock = 0;
+  const pedestrians = population(scene, cars, city);
   return function update(dt, hero, closed) {
-    clock += dt;
     for (const v of cars) {
       if (!v.ai) continue;
       if (closed) {
@@ -120,33 +79,13 @@ export function traffic(scene, cars) {
       v.heading = v.yaw = next.yaw;
       pose(v);
     }
-    for (const p of people) {
-      p.t += (dt * p.sign * 1.52) / (p.vertical ? p.c - p.b : p.b - p.a);
-      if (p.t > 1 || p.t < 0) {
-        p.t = T.MathUtils.clamp(p.t, 0, 1);
-        p.sign *= -1;
-      }
-      const x = p.vertical ? p.a : T.MathUtils.lerp(p.a, p.b, p.t),
-        z = p.vertical ? T.MathUtils.lerp(p.b, p.c, p.t) : p.c;
-      p.root.visible = Math.hypot(x - hero.p.x, z - hero.p.z) < 105;
-      if (!p.root.visible) continue;
-      const evade = hero.car && Math.hypot(x - hero.p.x, z - hero.p.z) < 4;
-      p.root.position.set(
-        x + (evade && p.vertical ? 2 : 0),
-        height(x, z) + 0.04 * Math.sin(clock * 10 + p.a),
-        z + (evade && !p.vertical ? 2 : 0),
-      );
-      p.root.rotation.z = Math.sin(clock * 6 + p.a) * 0.05;
-      p.root.rotation.y =
-        (p.vertical ? Math.PI : -Math.PI / 2) + (p.sign < 0 ? Math.PI : 0);
-    }
+    pedestrians(dt, hero);
   };
 }
 
 // Parcours locaux issus des lignes OSM. Les demi-tours restent aux extrémités.
-export function localTraffic(scene, cars, roads) {
-  const moving = [],
-    people = [];
+export function localTraffic(scene, cars, roads, city) {
+  const moving = [];
   const palette = [0x304960, 0xefeee1, 0x446176, 0xd94731, 0xb3b6b9];
   for (const [w, p] of roads) {
     if (p.length < 3) continue;
@@ -173,30 +112,15 @@ export function localTraffic(scene, cars, roads) {
         sign: i % 2 ? 1 : -1,
       });
       cars.push(v);
-    } else if (w <= 3.5 && len > 38 && people.length < 145) {
-      const i = people.length;
-      const root = model("pedlocal" + (i % 5), (b) => {
-        b(0, 1.08, 0, 0.49, 0.76, 0.32, palette[i % 5]);
-        b(0, 1.62, 0, 0.33, 0.36, 0.33, 0xcd916d);
-        b(0, 1.76, 0, 0.35, 0.16, 0.34, 0x492f25);
-        for (const s of [-1, 1]) {
-          b(s * 0.119, 0.4, s * 0.07, 0.195, 0.84, 0.21, 0x263346);
-          b(s * 0.305, 1.08, 0, 0.13, 0.61, 0.18, palette[i % 5]);
-        }
-      });
-      scene.add(root);
-      root.visible = false;
-      people.push({ root, curve, len, t: (i * 0.618) % 1, sign: 1 });
     }
   }
-  let elapsed = 0,
-    clock = 0;
+  const pedestrians = population(scene, cars, city, roads);
+  let elapsed = 0;
   return function tick(dt, h) {
     elapsed += dt;
     if (elapsed < 1 / 36) return;
     dt = elapsed;
     elapsed = 0;
-    clock += dt;
     for (const a of moving) {
       const v = a.v;
       if (!v.ai) continue;
@@ -229,23 +153,6 @@ export function localTraffic(scene, cars, roads) {
       a.t = t;
       pose(v);
     }
-    for (const a of people) {
-      a.t += (a.sign * dt * 1.52) / a.len;
-      if (a.t < 0 || a.t > 1) {
-        a.sign *= -1;
-        a.t = T.MathUtils.clamp(a.t, 0, 1);
-      }
-      const p = a.curve.getPoint(a.t),
-        n = a.curve.getPoint(T.MathUtils.clamp(a.t + a.sign * 0.02, 0, 1));
-      a.root.visible = Math.hypot(p.x - h.p.x, p.y - h.p.z) < 95;
-      if (!a.root.visible) continue;
-      a.root.position.set(
-        p.x,
-        height(p.x, p.y) + 0.045 * Math.sin(clock * 10 + p.x),
-        p.y,
-      );
-      a.root.rotation.y = Math.atan2(p.x - n.x, p.y - n.y);
-      a.root.rotation.z = Math.sin(clock * 6 + p.x) * 0.06;
-    }
+    pedestrians(dt, h);
   };
 }

@@ -1,6 +1,6 @@
 # Riviera — Monaco | Édition 3D
 
-Le jeu compilé s’ouvre dans [dist/index.html](dist/index.html). Dans le menu, **Survol 3D** lance une vue interactive du port Hercule. Le sélecteur permet de parcourir huit vues, dont toute la ville. Ce mode demande WebGL 2.
+Le jeu compilé s’ouvre dans [dist/index.html](dist/index.html). Dans le menu, **Survol 3D** lance une vue interactive du port Hercule. Le sélecteur permet de parcourir neuf vues, dont toute la ville. Ce mode demande WebGL 2.
 
 - **B** ouvre le survol depuis le jeu et permet de revenir au personnage, sans perdre sa position. La simulation reste en pause pendant le survol.
 - Glisser pour tourner, Maj + glisser pour déplacer le centre et molette pour zoomer. La graduation indique la distance horizontale approximative au centre de l’image.
@@ -10,6 +10,12 @@ Le jeu compilé s’ouvre dans [dist/index.html](dist/index.html). Dans le menu,
 La carte repose sur les données © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) sous ODbL 1.0 et sur [six références 3D](references/). Les façades et les toits sont procéduraux. Le relief et les hauteurs sont approximatifs. Les installations du circuit, la végétation et les mouillages sont des interprétations décoratives. Aucune image Street View n’est intégrée. Les missions gardent leur carte compacte.
 
 Voir [la note de reprise](docs/REPRISE.md), [l’index technique](INDEX.md) et [les données](docs/DONNEES.md).
+
+## Personnages et circuit
+
+Le projet est non commercial. [Les 23 modèles de PNJ](docs/PNJ.md) sont présents en exploration et dans les missions. Sur la place du Casino, approche-toi des gardes, des passants et du personnel du café. Les marcheurs changent de direction devant les obstacles. Les PNJ ne bloquent pas les véhicules.
+
+Pour découvrir [les aménagements du circuit](docs/CIRCUIT.md), choisis **Survol 3D → Grille de départ** puis **Épingle du Fairmont**. Le lien **Street View ↗** ouvre Google Maps à proximité du centre de la vue si un panorama existe. Le jeu reste autonome hors ligne. Les textures d’asphalte et de pavage sont [des matériaux libres de Poly Haven](docs/DONNEES.md).
 
 ## Garage et rues
 

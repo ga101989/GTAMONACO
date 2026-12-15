@@ -1,3 +1,4 @@
+import { circuit } from "./circuit.js";
 import { streets, mobilier } from "./rues.js";
 import * as T from "three";
 import data from "../dist/monaco.json" with { type: "json" };
@@ -34,7 +35,7 @@ export function altitude(x, z) {
     ? H[t] * (1 - a - b) + H[t + 1] * a + H[t + 513] * b
     : H[t + 514] * (a + b - 1) + H[t + 1] * (1 - b) + H[t + 513] * (1 - a);
 }
-export function monaco(scene) {
+export function monaco(scene, finishes) {
   const g = garden(scene),
     f = facades(scene),
     lamps = [];
@@ -108,13 +109,10 @@ export function monaco(scene) {
       cell += dot(cell,cell.yzx+33.33);
       float noise = fract((cell.x+cell.y)*cell.z);
       diffuseColor.rgb *= 1.+(noise-.5)*nearWeight*.22;
-      vec2 seam = abs(fract(m*vec2(.8,1.6)+vec2(.5*mod(floor(m.y*1.6),2.),0.))-.5);
-      if (diffuseColor.r>.37 && diffuseColor.g>.28)
-        diffuseColor.rgb *= 1.-.13*nearWeight*smoothstep(.467,.5,max(seam.x,seam.y));
     `);
   };
   const network = streets(data.roads);
-  const updateRoad = chaussee(ground.material, data.roads, network.crossings);
+  const updateRoad = chaussee(ground.material, data.roads, network.crossings, finishes);
   ground.receiveShadow = true;
   scene.add(ground);
   const chart = document.createElement("canvas");
@@ -335,6 +333,7 @@ export function monaco(scene) {
     }
   }
   mobilier(scene, g, network, altitude, free, lamps);
+  circuit(scene, g, data, altitude, free, network);
   g.done();
   coast(scene, 4.35);
   return {

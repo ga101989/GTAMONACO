@@ -4,6 +4,7 @@ import { altitude } from "./monaco.js";
 // Centre (x, z), distance en mètres, azimut et élévation en radians.
 const views = [
   ["Port Hercule", -517, 70, 505, .64, .54],
+  ["Grille de départ", -698, 92, 63, -.36, .34],
   ["Tribunes et piscine", -629, 23, 205, 1.09, .64],
   ["Casino", 77, -104, 120, -2.44, .54],
   ["Épingle du Fairmont", 252, -128, 169, -.14, .94],
@@ -13,7 +14,17 @@ const views = [
   ["Toute la ville", 0, -49, 1950, 0, 1.55],
 ];
 
+// Inverse du repère tourné décrit dans docs/DONNEES.md.
+export function panoramaURL(x,z) {
+  const east=.8*(x+400)+.6*(z-150);
+  const north=.6*(x+400)-.8*(z-150);
+  const lat=43.735+north/111100, lon=7.425+east/80500;
+  return "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint="+
+    lat.toFixed(6)+"%2C"+lon.toFixed(6);
+}
+
 export function survol(canvas, camera, panel) {
+  const street = panel.querySelector("#street");
   const ruler = panel.querySelector("span");
   const select = panel.querySelector("select");
   let x, z, distance, angle, elevation, drag;
@@ -29,6 +40,7 @@ export function survol(canvas, camera, panel) {
       } else distance = Math.min(4650, Math.max(2230, 4250/camera.aspect));
     }
     select.value = String(index);
+    street.href = panoramaURL(x,z);
   }
   select.onchange = () => focus(+select.value);
   const clamp = MathUtils.clamp;
@@ -59,6 +71,7 @@ export function survol(canvas, camera, panel) {
       const m = distance*.96/innerHeight, c = Math.cos(angle), s = Math.sin(angle);
       x = clamp(x-m*(dx*c+dy*s), -1810, 1810);
       z = clamp(z-m*(dy*c-dx*s), -924, 883);
+      street.href = panoramaURL(x,z);
     } else {
       angle -= dx*.005;
       elevation = clamp(elevation+dy*.005, .25, 1.569);

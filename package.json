@@ -6,7 +6,7 @@
     "dev": "vite dist",
     "build": "node portable.mjs",
     "portable": "node portable.mjs",
-    "test": "node trafic.mjs && node scenarios.mjs && node lap.mjs && node routes.mjs && node exploration.mjs && node garage-test.mjs"
+    "test": "node trafic.mjs && node scenarios.mjs && node lap.mjs && node routes.mjs && node exploration.mjs && node garage-test.mjs && node pnj-test.mjs"
   },
   "dependencies": {
     "three": "0.175.0"

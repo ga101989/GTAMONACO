@@ -69,8 +69,8 @@ export function game(scene, city) {
     equip(cars[8],3);
   }
   const ai = real
-    ? localTraffic(scene, cars, city.roads)
-    : traffic(scene, cars);
+    ? localTraffic(scene, cars, city.roads, city)
+    : traffic(scene, cars, city);
   city.occupied = (x, z) => cars.some((v) => touches(v, x, z, 0.27));
   function nearest(h) {
     let target = null,

@@ -440,7 +440,15 @@ aside a {
   border-radius: 4px;
   font-size: 12px;
 }
-#survol select, #survol button, #survol button:not(#land) {
+#street {
+  display: inline-flex;
+  align-items: center;
+  background: #0c2e41;
+  text-decoration: none;
+  color: ivory;
+}
+#street:hover, #street:focus-visible { background: #246077; }
+#street, #survol select, #survol button, #survol button:not(#land) {
   font: bold 14px Arial;
   border-radius: 4px;
   padding: 12px 15px;

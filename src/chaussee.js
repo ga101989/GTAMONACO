@@ -2,7 +2,7 @@ import * as T from "three";
 
 // Pavage local de 192 m en haute résolution. Seule la zone qui entoure
 // la caméra est redessinée, après un déplacement d'au moins 24 m.
-export function chaussee(material, roads, crossings) {
+export function chaussee(material, roads, crossings, finishes) {
   const size = 192, pixels = 1536;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = pixels;
@@ -19,14 +19,23 @@ export function chaussee(material, roads, crossings) {
   });
   const tile = new T.Box2();
   const enabled = {value:0};
+  function detail(url) {
+    if(!url) return null;
+    const texture=new T.TextureLoader().load(url);
+    texture.wrapS=texture.wrapT=T.RepeatWrapping;
+    texture.anisotropy=8;
+    texture.colorSpace=T.NoColorSpace;
+    return texture;
+  }
+  const asphalt=detail(finishes?.asphalt), stone=detail(finishes?.stone);
   const baseCompile = material.onBeforeCompile;
   material.onBeforeCompile = shader => {
     baseCompile(shader);
     Object.assign(shader.uniforms, {
-      detailMap:{value:texture}, roadCenter:{value:center}, showRoads:enabled,
+      asphaltMap:{value:asphalt}, stoneMap:{value:stone}, detailMap:{value:texture}, roadCenter:{value:center}, showRoads:enabled,
     });
     shader.fragmentShader = `
-      uniform sampler2D detailMap;
+      uniform sampler2D asphaltMap, stoneMap, detailMap;
       uniform vec2 roadCenter;
       uniform float showRoads;
     ` + shader.fragmentShader.replace("#include <map_fragment>", `
@@ -35,7 +44,21 @@ export function chaussee(material, roads, crossings) {
       if (showRoads > .5) {
         vec4 street = texture2D(detailMap, .5+local*vec2(1.,-1.)/${size}.);
         float weight = 1.-smoothstep(68.,92.,max(abs(local.x),abs(local.y)));
+        // Seuls les pixels de chaussée sombre reçoivent le grain de l’asphalte.
+        float road = (1.-smoothstep(.10,.18,street.g))*street.a;
+        vec2 uvRoad = (local + roadCenter)/6.;
+        float grain = texture2D(asphaltMap, uvRoad).g;
+        float asphaltBase = texture2D(asphaltMap, mat2(.4,.3,-.3,.4)*uvRoad).g;
+        float relief = clamp((grain*.8+asphaltBase*.2-.352)*2.65,-.48,.65);
+        street.rgb *= 1.+road*relief*(1.-smoothstep(24.,82.,length(local)));
         diffuseColor.rgb = mix(diffuseColor.rgb, street.rgb, street.a*weight);
+        // Le pavage suit le repère du monde, même quand la tuile est recentrée.
+        // Préserver le sable, les bandes blanches, les parcs et les passages piétons.
+        float warm = diffuseColor.r-diffuseColor.b;
+        float paving = smoothstep(.31,.44,diffuseColor.r)*(1.-smoothstep(.76,.94,diffuseColor.r))
+          *smoothstep(.028,.1,warm);
+        float slab = texture2D(stoneMap,(local+roadCenter)/4.3).g;
+        diffuseColor.rgb *= 1.+clamp((slab-.483)*2.65,-.42,.3)*paving*weight;
       }
     `);
   };

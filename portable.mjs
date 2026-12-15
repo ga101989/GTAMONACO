@@ -3,7 +3,7 @@ import { build } from "esbuild";
 const out = await build({
   entryPoints: ["src/main.js"],
   bundle: true,
-  loader: { ".glb": "base64" },
+  loader: { ".glb": "base64", ".jpg": "dataurl" },
   minify: true,
   write: false,
   outdir: "out",

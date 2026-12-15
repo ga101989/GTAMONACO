@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Riviera • Monaco</title>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <section id="hud" hidden>
+      <div id="profile">
+        <i></i><span id="who"></span><b id="money"></b>
+        <div id="skill"></div>
+        <div class="track"><div id="power"></div></div>
+        <div id="stars"></div>
+      </div>
+      <div id="job"></div>
+      <div id="tip"></div>
+      <div id="speed"></div>
+      <div id="switch"></div>
+      <div id="place"></div>
+      <div id="clock"></div>
+      <canvas id="radar" width="360" height="360"></canvas>
+      <div id="help">Tab · Équipe　 M · Carte　 P · Pause</div>
+    </section>
+    <section id="menu">
+      <div class="edition"><i></i> PRINCIPAUTÉ DE MONACO</div>
+      <h1>Riviera</h1>
+      <div id="sub">TROIS DESTINS &nbsp; / &nbsp; UNE PRINCIPAUTÉ</div>
+      <div id="controls" hidden>
+        Marcher / Conduire <strong>ZQSD / WASD</strong><br />Courir
+        <strong>Maj</strong><br />Saut / Frein à main <strong>Espace</strong
+        ><br />Caméra <strong>Souris / flèches</strong><br />Carte et voyage
+        rapide <strong>M</strong><br />Changer d’heure <strong>N</strong
+        ><br />Changer de personnage <strong>Tab</strong><br />Monter /
+        Descendre <strong>E</strong><br />Compétence <strong>R</strong
+        ><br />Mission / Abandon <strong>F / X</strong><br />Klaxon / Son
+        <strong>H / V</strong><br />Performance <strong>F3</strong><br />Pause
+        <strong>P / Échap</strong>
+      </div>
+      <div class="actions">
+        <button id="play" disabled>Chargement…</button><button id="fly" hidden>Survol 3D</button><a id="mode"></a>
+      </div>
+      <aside>
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noopener"
+          >© OpenStreetMap contributors · ODbL</a
+        >　<a href="monaco.json" download>Données adaptées</a>
+      </aside>
+      <footer>43°44′ N &nbsp; 07°25′ E &nbsp; ───── &nbsp; CÔTE D’AZUR</footer>
+    </section>
+    <section id="survol" hidden>
+      <span></span>
+      <div>
+        <select aria-label="Point de vue"></select>
+        <button id="closer" aria-label="Zoom avant">+</button>
+        <button id="farther" aria-label="Zoom arrière">−</button>
+        <button id="vertical">À la verticale</button>
+        <button id="land">Retour</button>
+      </div>
+      <small>Glisser pour tourner　·　Maj + glisser pour se déplacer　·　Molette pour zoomer　·　N pour la nuit</small>
+    </section>
+    <dialog id="atlas">
+      <header>Monaco <button id="close">Fermer · M</button></header>
+      <canvas id="plan" width="1800" height="1000"></canvas>
+      <p id="legend"></p>
+      <nav></nav>
+    </dialog>
+    <output hidden></output>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

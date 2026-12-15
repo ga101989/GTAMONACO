@@ -1,0 +1,98 @@
+
+> test
+> node trafic.mjs && node scenarios.mjs && node lap.mjs && node routes.mjs && node exploration.mjs
+
+Casino true
+Port Hercule true
+Palais true
+Fontvieille true
+Larvotto true
+Fairmont true
+Tunnel true
+Stade Louis-II true
+Albert-Ier true
+Course, collision, saut et réception OK
+Axel 0
+Alexander 1
+Akira 2
+[
+  [ 196, -10, 5 ],  [ 118, 0, 9 ],
+  [ 190, 2, 7 ],    [ -26, 10, 8 ],
+  [ 177, 5, 11 ],   [ -36, 9, 8 ],
+  [ -63, 18, 8 ],   [ -96, 51, 10 ],
+  [ -76, 37, 10 ],  [ 35, -56, 9 ],
+  [ -33, -24, 8 ],  [ 45, -58, 9 ],
+  [ -14, -36, 10 ], [ 224, -38, 8 ],
+  [ 14, -54, 12 ],  [ 216, -35, 7 ]
+]
+Casino true
+Port Hercule true
+Palais true
+Fontvieille true
+Larvotto true
+Fairmont true
+Tunnel true
+Stade Louis-II true
+Albert-Ier true
+Course, collision, saut et réception OK
+Relais, compétences, freinage, sélection et récompenses OK
+Vol, patrouille, collision et perte de recherche OK
+Renforts et scooter OK
+Casino true
+Port Hercule true
+Palais true
+Fontvieille true
+Larvotto true
+Fairmont true
+Tunnel true
+Stade Louis-II true
+Albert-Ier true
+Course, collision, saut et réception OK
+0 Porte 1 / 32 -89 48
+3 Porte 2 / 32 -94 16
+4 Porte 3 / 32 -86 1
+8 Porte 4 / 32 -55 -10
+15 Porte 5 / 32 18 -52
+19 Porte 6 / 32 56 -59
+22 Porte 7 / 32 88 -58
+25 Porte 8 / 32 130 -57
+29 Porte 9 / 32 172 -62
+32 Porte 10 / 32 207 -64
+33 Porte 11 / 32 218 -60
+34 Porte 12 / 32 225 -52
+35 Porte 13 / 32 227 -45
+36 Porte 14 / 32 224 -39
+39 Porte 15 / 32 191 -34
+40 Porte 16 / 32 182 -31
+40 Porte 17 / 32 178 -27
+42 Porte 18 / 32 187 -15
+43 Porte 19 / 32 190 -11
+43 Porte 20 / 32 190 -5
+57 Porte 21 / 32 44 0
+59 Porte 22 / 32 26 8
+60 Porte 23 / 32 18 17
+61 Porte 24 / 32 2 22
+63 Porte 25 / 32 -8 18
+67 Porte 26 / 32 -52 16
+68 Porte 27 / 32 -69 24
+72 Porte 28 / 32 -75 57
+73 Porte 29 / 32 -68 72
+74 Porte 30 / 32 -65 85
+76 Porte 31 / 32 -71 99
+77 Porte 32 / 32 -85 105
+Vector3 { x: -94.21857268624242, y: 1.535, z: 56.287079386132106 } 11.09666666666664 [ 0, 1, 0 ]
+32 portes et reprise du trafic OK
+Casino true
+Port Hercule true
+Palais true
+Fontvieille true
+Larvotto true
+Fairmont true
+Tunnel true
+Stade Louis-II true
+Albert-Ier true
+Course, collision, saut et réception OK
+Livraison réussie
+{ x: 120, z: -74, text: 'F · Fais diversion au Casino' }
+Relais complet réussi
+152 géométries, 280 bateaux, 18 emprises et voyage rapide vérifiés.

@@ -1,0 +1,245 @@
+import { real, spots } from "./monaco.js";
+import { axel } from "./personnages.js";
+import { vehicle, drive, dist, touches, names } from "./vehicules.js";
+import { traffic, localTraffic } from "./ia.js";
+import { missions } from "./missions.js";
+import { police } from "./police.js";
+import { height } from "./monde.js";
+export function game(scene, city) {
+  const heroes = [0, 1, 2].map((i) => axel(scene, city, i));
+  const cars = [],
+    keys = new Set();
+  let index = 0,
+    message = "",
+    timeout = 0,
+    impactDelay = 0;
+  function notify(t) {
+    message = t;
+    timeout = 3.1;
+  }
+  const alarm = police(scene, city, notify),
+    mission = missions(scene, heroes, notify);
+  if (real) {
+    heroes.forEach((h, i) => {
+      const [, x, z] = spots[i];
+      h.reset(x, z);
+      h.yaw = i ? 0 : -2.54;
+      h.root.rotation.y = h.yaw;
+    });
+    for (const o of scene.children)
+      if (o.isGroup && o.children[0]?.geometry?.type === "TorusGeometry")
+        o.visible = false;
+    Object.assign(mission, {
+      nearest: () => -1,
+      interact: () => notify("Les missions sont sur la carte compacte"),
+      update: () => {},
+    });
+  }
+  const parked = real
+    ? spots.map(([, x, z], i) => [
+        i === 2 ? 2 : i < 2 ? 1 : i % 3,
+        x + (i === 0 ? 2.8 : 3),
+        z - (i === 0 ? 1.8 : 0),
+        i === 0 ? -0.61 : 0,
+        [0xdd3322, 0xf5bd32, 0x259b93, 0x48677f][i % 4],
+      ])
+    : [
+        [1, 116.8, -73, Math.PI, 0xee482d],
+        [1, -89.6, 48, 0, 0xffac20],
+        [2, -323.3, 112, 0, 0x24bba6],
+        [0, 126, -73, Math.PI, 0x497eaa],
+        [0, -319, 112, 0, 0xee7656],
+        [2, -88, 57, 0, 0x466690],
+        [1, 331, -20, Math.PI / 2, 0x5e69da],
+        [0, -104, 95, 0, 0x8cccb3],
+        [0, -363, 73, Math.PI, 0xbf4f38],
+        [2, 219, -45, 0, 0x39c184],
+        [0, 180, -41, 0, 0x328c9c],
+        [1, -140, 97, 0, 0x305a8a],
+      ];
+  for (const spec of parked) cars.push(vehicle(scene, ...spec));
+  cars[0].owner = 0;
+  cars[1].owner = 1;
+  cars[2].owner = 2;
+  const ai = real
+    ? localTraffic(scene, cars, city.roads)
+    : traffic(scene, cars);
+  city.occupied = (x, z) => cars.some((v) => touches(v, x, z, 0.27));
+  function nearest(h) {
+    let target = null,
+      best = 4.7;
+    for (const v of cars) {
+      if (v.off || v.driver || Math.abs(v.speed) > 4) continue;
+      const d = dist(h.p, v.p);
+      if (d < best) {
+        best = d;
+        target = v;
+      }
+    }
+    return target;
+  }
+  function heat(h, n = 1) {
+    h.stars = Math.min(5, h.stars + n);
+    h.lost = 0;
+  }
+  function mount(h, v) {
+    if (v.owner !== h.id) {
+      heat(h);
+      v.owner = h.id;
+      notify("Véhicule volé · +1 étoile");
+    }
+    v.driver = h;
+    v.ai = false;
+    h.car = v;
+    h.p.copy(v.p);
+    h.root.visible = false;
+    h.shade.visible = false;
+    h.yaw = v.yaw;
+  }
+  function exit(h) {
+    const v = h.car;
+    if (Math.abs(v.speed) > 3) {
+      notify("Freine avant de descendre");
+      return false;
+    }
+    for (const r of [1.7, 2.7, 3.8, 5])
+      for (let i = 0; i < 8; i++) {
+        const a = v.yaw + (i * Math.PI) / 4,
+          x = v.p.x + Math.cos(a) * r,
+          z = v.p.z - Math.sin(a) * r;
+        if (!city.clear(x, z, height(x, z)) || city.occupied(x, z)) continue;
+        h.ride(false);
+        v.driver = null;
+        v.speed = 0;
+        h.car = null;
+        h.reset(x, z);
+        h.root.rotation.y = v.yaw;
+        h.root.visible = true;
+        h.shade.visible = true;
+        h.power = 0;
+        return true;
+      }
+    notify("Pas assez de place pour descendre");
+    return false;
+  }
+  function skill(h) {
+    if (h.cd > 0) {
+      notify("Recharge · " + Math.ceil(h.cd) + " s");
+      return;
+    }
+    if (h.id === 0 && !h.stars) {
+      notify("Aucune étoile à retirer");
+      return;
+    }
+    if (h.id === 1 && !h.car) {
+      notify("Monte dans un véhicule");
+      return;
+    }
+    if (h.id === 2 && h.car) {
+      notify("Parkour disponible à pied");
+      return;
+    }
+    if (!h.id) h.stars--;
+    h.cd = h.duration;
+    h.power = [0, 7, 12][h.id];
+    notify(h.skill + " · " + ["−1 étoile", "7 secondes", "12 secondes"][h.id]);
+  }
+  function action(k) {
+    const h = heroes[index];
+    if (k === "e") {
+      if (h.car) exit(h);
+      else {
+        const v = nearest(h);
+        if (v) mount(h, v);
+        else notify("Approche-toi d’un véhicule arrêté");
+      }
+    }
+    if (k === "f") mission.interact(h);
+    if (k === "x") mission.cancel();
+    if (k === "r") skill(h);
+  }
+  function change(yaw) {
+    const old = heroes[index];
+    old.yaw = yaw;
+    if (old.car) {
+      old.car.speed = 0;
+      old.car.steer = 0;
+    }
+    old.root.visible = !old.car || old.car.type === 2;
+    index = (index + 1) % 3;
+    alarm.clear();
+    keys.clear();
+    timeout = 0;
+    return heroes[index];
+  }
+  function step(dt, yaw) {
+    const h = heroes[index];
+    timeout = Math.max(0, timeout - dt);
+    impactDelay -= dt;
+    for (const p of heroes) {
+      p.cd = Math.max(0, p.cd - dt);
+      p.power = Math.max(0, p.power - dt);
+    }
+    const sim = h.id === 1 && h.power > 0 && h.car ? dt * 0.38 : dt;
+    if (h.car) {
+      const v = h.car;
+      drive(v, sim, keys, city, cars, (speed) => {
+        if (impactDelay > 0) return;
+        impactDelay = 1.5;
+        heat(h, speed > 24 ? 2 : 1);
+        notify("Collision · Recherche en cours");
+      });
+      h.p.copy(v.p);
+      if (v.type === 2) {
+        h.root.rotation.y = v.yaw;
+        h.p.y += 0.08;
+        h.ride(true);
+        h.root.visible = true;
+      }
+    } else h.move(sim, keys, yaw);
+    ai(sim, h, mission.active === 1);
+    alarm.update(sim, h);
+    mission.update(dt, h);
+    for (const v of cars) v.root.visible = !v.off && dist(h.p, v.p) < 155;
+    for (const p of heroes)
+      if (p !== h) {
+        p.root.visible = dist(h.p, p.p) < 100 && (!p.car || p.car.type === 2);
+        p.shade.visible = p.root.visible && !p.car;
+      }
+  }
+  return {
+    heroes,
+    cars,
+    keys,
+    alarm,
+    mission,
+    step,
+    change,
+    action,
+    nearest,
+    notify,
+    get h() {
+      return heroes[index];
+    },
+    get message() {
+      return timeout > 0 ? message : "";
+    },
+    travel(x, z) {
+      const h = heroes[index];
+      if (mission.active >= 0 || h.stars || h.car) {
+        notify("Voyage réservé au mode libre, à pied et sans recherche");
+        return false;
+      }
+      for (const [dx,dz] of [[0,0],[0,2],[0,-2],[3,0],[-3,0],[6,0],[-6,0]])
+        if (
+          city.clear(x + dx, z + dz, height(x + dx, z + dz)) &&
+          !city.occupied(x + dx, z + dz) &&
+          !heroes.some(o => o !== h && Math.hypot(o.p.x-x-dx,o.p.z-z-dz)<1)
+        ) {
+          h.reset(x + dx, z + dz);
+          return true;
+        }
+      return false;
+    },
+  };
+}

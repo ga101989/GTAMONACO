@@ -1,0 +1,10 @@
+node_modules
+Riviera.html
+.DS_Store
+.env
+.env.*
+.openai/
+prompts/
+MANIFEST.json
+docs/CONVERSATION.md
+*.bundle

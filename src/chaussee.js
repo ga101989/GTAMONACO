@@ -1,0 +1,77 @@
+import * as T from "three";
+
+// Pavage local de 192 m en haute résolution. Seule la zone qui entoure
+// la caméra est redessinée, après un déplacement d'au moins 24 m.
+export function chaussee(material, roads) {
+  const size = 192, pixels = 1536;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = pixels;
+  const ctx = canvas.getContext("2d");
+  const center = new T.Vector2(10000, 10000);
+  const texture = new T.CanvasTexture(canvas);
+  texture.anisotropy = 8;
+  texture.colorSpace = T.SRGBColorSpace;
+  const streets = roads.filter(([w]) => w > 4).map(([w,p]) => {
+    const box = new T.Box2();
+    for (const [x,z] of p) box.expandByPoint(new T.Vector2(x,z));
+    box.expandByScalar(w/2+2);
+    return {w,p,box};
+  });
+  const tile = new T.Box2();
+  const enabled = {value:0};
+  const baseCompile = material.onBeforeCompile;
+  material.onBeforeCompile = shader => {
+    baseCompile(shader);
+    Object.assign(shader.uniforms, {
+      detailMap:{value:texture}, roadCenter:{value:center}, showRoads:enabled,
+    });
+    shader.fragmentShader = `
+      uniform sampler2D detailMap;
+      uniform vec2 roadCenter;
+      uniform float showRoads;
+    ` + shader.fragmentShader.replace("#include <map_fragment>", `
+      #include <map_fragment>
+      vec2 local = (vMapUv-.5)*vec2(4096.,-2048.) - roadCenter;
+      if (showRoads > .5) {
+        vec4 street = texture2D(detailMap, .5+local*vec2(1.,-1.)/${size}.);
+        float weight = 1.-smoothstep(68.,92.,max(abs(local.x),abs(local.y)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, street.rgb, street.a*weight);
+      }
+    `);
+  };
+  return camera => {
+    const {x,y,z} = camera.position;
+    enabled.value = y < 300 ? 1 : 0;
+    if (!enabled.value || Math.max(Math.abs(x-center.x),Math.abs(z-center.y)) < 24) return;
+    center.set(Math.round(x),Math.round(z));
+    tile.setFromCenterAndSize(center,new T.Vector2(size,size));
+    const nearby = streets.filter(s=>s.box.intersectsBox(tile));
+    ctx.resetTransform();
+    ctx.clearRect(0,0,pixels,pixels);
+    ctx.scale(pixels/size,pixels/size);
+    ctx.translate(-tile.min.x,-tile.min.y);
+    ctx.lineJoin = ctx.lineCap = "round";
+    function stroke(p,w,color) {
+      ctx.beginPath();
+      for (const [x,z] of p) ctx.lineTo(x,z);
+      ctx.lineWidth=w;
+      ctx.strokeStyle=color;
+      ctx.stroke();
+    }
+    for (const [extra,col] of [[3.4,"#cabfb0"],[.56,"#f1e7d8"],[.21,"#262b31"],[0,"#414551"],[-.72,"#d4d1c5"],[-1.02,"#414551"]])
+      for (const {p,w} of nearby) stroke(p,w+extra,col);
+    // Dégager les jonctions pour effacer les extrémités rondes du liseré.
+    for (const {p,w} of nearby)
+      for (const [x,z] of [p[0],p.at(-1)]) {
+        ctx.beginPath();
+        ctx.arc(x,z,w*.5,0,Math.PI*2);
+        ctx.fillStyle="#414551";
+        ctx.fill();
+      }
+    ctx.lineCap="butt";
+    ctx.setLineDash([3.5,5]);
+    for (const {p,w} of nearby) if (w>6) stroke(p,.16,"#f5f2e7");
+    ctx.setLineDash([]);
+    texture.needsUpdate=true;
+  };
+}

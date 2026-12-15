@@ -1,0 +1,45 @@
+# Riviera — Monaco | Édition 3D
+
+Le jeu compilé s’ouvre dans [dist/index.html](dist/index.html). Dans le menu, **Survol 3D** lance une vue interactive du port Hercule. Le sélecteur permet de parcourir huit vues, dont toute la ville. Ce mode demande WebGL 2.
+
+- **B** ouvre le survol depuis le jeu et permet de revenir au personnage, sans perdre sa position. La simulation reste en pause pendant le survol.
+- Glisser pour tourner, Maj + glisser pour déplacer le centre et molette pour zoomer. La graduation indique la distance horizontale approximative au centre de l’image.
+- **N** change l’heure. **À la verticale** replace la caméra au-dessus du sujet.
+- Ajouter `?survol` à l’adresse pour ouvrir directement le port.
+
+La carte repose sur les données © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) sous ODbL 1.0 et sur [six références 3D](references/). Les façades et les toits sont procéduraux. Le relief et les hauteurs sont approximatifs. Les installations du circuit, la végétation et les mouillages sont des interprétations décoratives. Aucune image Street View n’est intégrée. Les missions gardent leur carte compacte.
+
+Voir [la note de reprise](docs/REPRISE.md), [l’index technique](INDEX.md) et [les données](docs/DONNEES.md).
+
+## Exécution locale
+
+Utiliser Node.js 22 récent, 24 ou 26 avec npm. Cette version a été testée avec Node.js 26.0.0.
+
+```sh
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+Ouvre l’adresse affichée par Vite. La racine charge **Explorer Monaco**. Ajoute `?missions` à la fin de l’adresse pour accéder à la carte compacte. Le lien du menu change aussi de mode.
+
+**Après une modification des sources, relance npm run build et recharge la page.** Le serveur de ce projet affiche le dossier dist. Le fichier dist/monaco.json est indispensable à la compilation. Conserve-le quand tu reconstruis le HTML.
+
+La version compilée se trouve dans [dist/index.html](dist/index.html). Les dépendances installées, les identifiants de connexion et le dépôt Git local sont exclus de l’archive.
+
+## Commandes du jeu
+
+| Touche | Fonction |
+| --- | --- |
+| ZQSD ou WASD | Marcher ou conduire |
+| Maj, Espace | Courir, sauter ou utiliser le frein à main |
+| E | Monter ou descendre à faible vitesse |
+| Tab, R | Changer de personnage, activer sa compétence |
+| F, X | Commencer ou valider une mission, abandonner |
+| M, N | Carte et voyage rapide, jour ou nuit |
+| H, V | Klaxon, son |
+| Souris ou flèches | Caméra |
+| F3, P ou Échap | Performances, pause |
+
+[Données géographiques](docs/DONNEES.md) · [Tests](docs/TESTS.md)

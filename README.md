@@ -11,6 +11,14 @@ La carte repose sur les données © [OpenStreetMap contributors](https://www.ope
 
 Voir [la note de reprise](docs/REPRISE.md), [l’index technique](INDEX.md) et [les données](docs/DONNEES.md).
 
+## Garage et rues
+
+Ouvrir **Garage · G**, choisir une voiture puis **Prendre le volant**. Glisser sur la voiture pour la voir sous tous les angles. En jeu, appuyer sur **G** dans son véhicule à l’arrêt ou juste à côté, hors mission et hors recherche. Les flèches gauche et droite changent de modèle. Échap ferme le garage. WebGL 2 est nécessaire.
+
+La 911 GT3 RS, la 911 Turbo 930, la Golf GTI Clubsport et l’AMR23 sont intégrées au HTML. Consulter les [crédits des quatre modèles](assets/voitures/README.md). La Golf est soumise à la licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr), réservée à l’usage non commercial.
+
+En mode libre, les bordures, le mobilier, les passages piétons et la terrasse du Casino sont des interprétations décoratives générées à partir des axes de rues et des emprises de la carte. Leur emplacement est approximatif.
+
 ## Exécution locale
 
 Utiliser Node.js 22 récent, 24 ou 26 avec npm. Cette version a été testée avec Node.js 26.0.0.
@@ -32,6 +40,7 @@ La version compilée se trouve dans [dist/index.html](dist/index.html). Les dép
 
 | Touche | Fonction |
 | --- | --- |
+| G | Garage à l’arrêt |
 | ZQSD ou WASD | Marcher ou conduire |
 | Maj, Espace | Courir, sauter ou utiliser le frein à main |
 | E | Monter ou descendre à faible vitesse |

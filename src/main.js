@@ -1,3 +1,5 @@
+import { garage } from "./garage.js";
+import { equip } from "./parc.js";
 import { survol } from "./survol.js";
 import { atlas3d } from "./atlas3d.js";
 import { monaco, real } from "./monaco.js";
@@ -146,6 +148,57 @@ function toggleFlight() {
   }
 }
 el("fly").onclick = el("land").onclick = toggleFlight;
+const showroom = gl ? garage(renderer,scene,run.cars) : null;
+let fromGarage, garageCar;
+function openGarage(){
+  if(!showroom || flight || !["play","title","pause"].includes(state)) return;
+  const v=player.car || run.nearest(player);
+  if(!v || v.owner!==player.id || Math.abs(v.speed)>.5 || run.mission.active>=0 || player.stars) {
+    const message = player.stars || run.mission.active>=0
+      ? "Garage indisponible en mission ou pendant une recherche"
+      : "Approche-toi de ton véhicule à l’arrêt";
+    if(state==="pause") start();
+    run.notify(message);
+    return;
+  }
+  garageCar=v;
+  fromGarage=state;
+  state="garage";
+  keys.clear();
+  audio.stop();
+  document.exitPointerLock();
+  menu.hidden=el("hud").hidden=true;
+  showroom.open(v);
+}
+function closeGarage(apply){
+  if(apply && el("applyCar").disabled) return;
+  if(apply && !equip(garageCar,showroom.index,city,run.cars)){
+    el("carInfo").textContent="Espace insuffisant pour ce modèle";
+    return;
+  }
+  el("garage").hidden=true;
+  if(apply || fromGarage==="play"){
+    if(apply){
+      player.ride(false);
+      if(!player.car) run.action("e");
+      player.root.visible=false;
+      yaw=garageCar.yaw;
+      pitch=.24;
+      manual=0;
+    }
+    start();
+  } else {
+    state=fromGarage;
+    menu.hidden=false;
+  }
+}
+if(showroom){
+  el("garageButton").hidden=false;
+  el("garageButton").onclick=openGarage;
+  el("backGarage").onclick=()=>closeGarage(false);
+  el("applyCar").onclick=()=>closeGarage(true);
+  el("help").textContent+="　 G · Garage";
+}
 let ignoreUntil = 0;
 function start() {
   audio.start();
@@ -220,8 +273,15 @@ addEventListener("mousemove", (e) => {
 });
 addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
-  if (k === "tab") e.preventDefault();
+  if (k === "tab" && state==="play") e.preventDefault();
   if (e.repeat || e.ctrlKey || e.metaKey) return;
+  if(state==="garage"){
+    if(k==="escape" || k==="g") closeGarage(false);
+    if(k==="arrowleft" || k==="arrowright") showroom.next(k==="arrowleft"?-1:1);
+    if(k==="enter" && !e.target.closest("button,a")) closeGarage(true);
+    return;
+  }
+  if(k==="g" && showroom) { openGarage(); return; }
   if (k === "f3") {
     e.preventDefault();
     stats.hidden = !stats.hidden;
@@ -360,6 +420,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.06, (now - last) / 1000);
   last = now;
+  if (state === "garage") return showroom.render(dt);
   if (state === "pause" || state === "map") return;
   let distance = 0;
   if (state === "fly") distance = orbit.update();
@@ -411,6 +472,7 @@ function frame(now) {
     l.intensity = night * (i < 2 ? 95 : 38);
   });
   city.update(camera, night);
+  showroom?.update(camera,night);
   if (gl) renderer.render(scene, camera);
   else renderer.draw(city, run, yaw, state, night, time);
   frames++;

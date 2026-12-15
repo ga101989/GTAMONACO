@@ -34,8 +34,18 @@ export function model(key, build) {
   return new T.Mesh(cache.get(key), material);
 }
 const shadowShape = new T.CircleGeometry(1, 24).rotateX(-Math.PI/2);
-const shadowMat = new T.MeshBasicMaterial({
-  transparent: true, opacity: .46, color: 0x141721, depthWrite: false,
+const shadowMat = new T.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  vertexShader: `varying vec2 v;
+    void main(){
+      v=uv*2.-1.;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+  fragmentShader: `varying vec2 v;
+    void main(){
+      gl_FragColor=vec4(.006,.009,.014,.68*(1.-smoothstep(.53,1.,length(v))));
+      #include <colorspace_fragment>
+    }`,
 });
 export const names = ["Citadine", "Supercar", "Scooter", "Patrouille"];
 export function vehicle(scene, type, x, z, yaw = 0, color = 0xdb3c28) {
@@ -76,6 +86,7 @@ export function pose(v) {
   const motion = v.root.userData.motion;
   if (v.lastX !== undefined) {
     const distance = (x - v.lastX) * s + (z - v.lastZ) * c;
+    if (v.spec) v.travelled = (v.travelled || 0) + distance;
     motion.x = (motion.x + distance / (v.type === 2 ? 0.29 : 0.34)) % (2 * Math.PI);
   }
   motion.y = v.steer * 0.34;

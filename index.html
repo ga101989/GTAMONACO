@@ -39,7 +39,7 @@
         <strong>P / Échap</strong>
       </div>
       <div class="actions">
-        <button id="play" disabled>Chargement…</button><button id="fly" hidden>Survol 3D</button><a id="mode"></a>
+        <button id="play" disabled>Chargement…</button><button id="garageButton" hidden>Garage · G</button><button id="fly" hidden>Survol 3D</button><a id="mode"></a>
       </div>
       <aside>
         <a
@@ -50,6 +50,19 @@
         >　<a href="monaco.json" download>Données adaptées</a>
       </aside>
       <footer>43°44′ N &nbsp; 07°25′ E &nbsp; ───── &nbsp; CÔTE D’AZUR</footer>
+    </section>
+    <section id="garage" hidden>
+      <div class="garageTop">
+        <div id="brand"></div>
+        <h2 id="modelName"></h2>
+        <div id="carInfo" aria-live="polite"></div>
+      </div>
+      <button id="backGarage">Retour · Échap</button>
+      <div class="garageFoot">
+        <div id="models"></div>
+        <button id="applyCar">Prendre le volant</button>
+        <small>Modèle adapté de <a id="author" target="_blank" rel="noopener"></a> · <a id="license" target="_blank" rel="noopener"></a></small>
+      </div>
     </section>
     <section id="survol" hidden>
       <span></span>

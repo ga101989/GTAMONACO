@@ -234,7 +234,7 @@ export function garden(scene) {
   }
   return { add, palm, yacht, done };
 }
-export function casino(scene, g, X, Y, Z, a = 0, s = 1) {
+export function casino(scene, g, X, Y, Z, a = 0, s = 1, terrace = false) {
   const C = "#fff2d6",
     stone = "#edc89e",
     gold = "#c3904b",
@@ -354,6 +354,8 @@ export function casino(scene, g, X, Y, Z, a = 0, s = 1) {
   scene.add(sign);
   for (let dx of [-1, 1]) {
     for (let i of [12, 22, 32]) {
+      // Côté est, le café occupe les deux premiers emplacements.
+      if (terrace && dx < 0 && i < 32) continue;
       const x = dx * 16;
       g.palm(tx(x, i), Y, tz(x, i), s * 1.36);
       part("tube", x, 0.26, i, 6, 0.52, 6, C);

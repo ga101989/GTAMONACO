@@ -48,6 +48,15 @@ function facadeMaterial(night) {
         vec3 glass = mix(vec3(.005,.017,.041),vec3(.19,.42,.59),sky*sky);
         if (strip) glass *= .61;
         if (r > .86 && a.x < .37) glass += vec3(.24,.21,.18);
+        // Vitrines du rez-de-chaussée avec imposte et soubassement.
+        if (id.y == 0. && (grid || villa)) {
+          float opening = min(.451-dx,min(a.y-.05,.81-a.y));
+          float transom = 1.-smoothstep(.012-aa,.012+aa,abs(a.y-.62));
+          pane = smoothstep(-aa,aa,opening)*(1.-max(mullion,transom));
+          wall = mix(wall,vec3(.035,.06,.062),smoothstep(-.037-aa,-.037+aa,opening));
+          glass = glass*.74+vec3(.022,.012,.006)+.09*step(.62,a.y);
+          if(a.y>.825 && a.y<.963) wall = r>.64?vec3(.34,.036,.035):vec3(.021,.109,.102);
+        }
         diffuseColor.rgb = mix(wall,glass,pane);
         diffuseColor.rgb *= 1.-.34*smoothstep(.70,.94,a.y)*(1.-step(.94,a.y));
         totalEmissiveRadiance += night*pane*step(.61,r)*vec3(1.,.61,.26)*(.24+r*.48);

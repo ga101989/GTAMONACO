@@ -1,3 +1,4 @@
+import { equip } from "./parc.js";
 import { real, spots } from "./monaco.js";
 import { axel } from "./personnages.js";
 import { vehicle, drive, dist, touches, names } from "./vehicules.js";
@@ -37,7 +38,7 @@ export function game(scene, city) {
   }
   const parked = real
     ? spots.map(([, x, z], i) => [
-        i === 2 ? 2 : i < 2 ? 1 : i % 3,
+        i === 2 ? 0 : (i < 2 || i === 8) ? 1 : i % 3,
         x + (i === 0 ? 2.8 : 3),
         z - (i === 0 ? 1.8 : 0),
         i === 0 ? -0.61 : 0,
@@ -61,6 +62,12 @@ export function game(scene, city) {
   cars[0].owner = 0;
   cars[1].owner = 1;
   cars[2].owner = 2;
+  equip(cars[0],0);
+  equip(cars[1],1);
+  if(real) {
+    equip(cars[2],2);
+    equip(cars[8],3);
+  }
   const ai = real
     ? localTraffic(scene, cars, city.roads)
     : traffic(scene, cars);

@@ -2,6 +2,16 @@
 
 Depuis la racine du dépôt, exécuter `npm ci`, `npm test`, `npm run build` puis `npm run dev`. Ouvrir l’URL affichée avec `?survol` pour voir les quais ou `?missions` pour la campagne. Une nouvelle compilation est nécessaire après chaque modification.
 
+## Garage et modèles des joueurs
+
+Les quatre [GLB optimisés et leurs crédits](../assets/voitures/README.md) suffisent pour la compilation hors ligne une fois les dépendances installées. Le HTML embarque le décodeur Meshopt, les géométries et les textures WebP. Les originaux ne sont pas inclus. Pour refaire la conversion avec les mêmes fichiers source, lancer `node voitures.mjs "/chemin/vers/les GLB"`, puis les tests et la compilation. Les numéros de nœuds et de matériaux dans ce script dépendent de la version des fichiers fournis.
+
+- [parc.js](../src/parc.js) définit les longueurs de jeu, les catégories de conduite et la vérification de la place disponible avant l’échange. Les performances sont celles des catégories arcade. Les choix restent en mémoire pendant la partie.
+- [garage.js](../src/garage.js) utilise une scène de présentation, puis clone les modèles à moins de 55 m de la caméra. Au loin, la carrosserie procédurale prend le relais. Les moyeux sont nommés Roue1 à Roue4. L’avant est orienté vers −Z.
+- En exploration, Axel commence avec la GT3 RS, Alexander avec la 930 et Akira avec la Golf. Le garage permet de choisir les quatre modèles. Akira garde son scooter au départ des missions.
+- [rues.js](../src/rues.js) détermine les dégagements aux carrefours et place le mobilier 3D. [chaussee.js](../src/chaussee.js) dessine les marquages sur la tuile locale. Les passages piétons et la terrasse sont décoratifs. Revoir la terrasse et les palmiers si les contours près du Casino changent.
+- [garage-test.mjs](../garage-test.mjs) décode chaque GLB, vérifie les dimensions, les roues, les crédits, les échanges, la conduite et les carrefours. Dans le navigateur, contrôler aussi le sens des voitures depuis la caméra de poursuite, les ombres et la console WebGL.
+
 ## État de la carte
 
 Le mode libre couvre l’extrait OSM de Monaco. Une unité horizontale correspond approximativement à un mètre. Les coordonnées sont détaillées dans [DONNEES.md](DONNEES.md). Le relief de la grille reste synthétique. Les fonctions de rendu et de conduite lisent la même correction locale des deux ports dans [quais.js](../src/quais.js). La base géographique livrée dans dist reste inchangée.

@@ -1,3 +1,4 @@
+import { streets, mobilier } from "./rues.js";
 import * as T from "three";
 import data from "../dist/monaco.json" with { type: "json" };
 import { coast, garden, facades, casino } from "./riviera.js";
@@ -112,7 +113,8 @@ export function monaco(scene) {
         diffuseColor.rgb *= 1.-.13*nearWeight*smoothstep(.467,.5,max(seam.x,seam.y));
     `);
   };
-  const updateRoad = chaussee(ground.material, data.roads);
+  const network = streets(data.roads);
+  const updateRoad = chaussee(ground.material, data.roads, network.crossings);
   ground.receiveShadow = true;
   scene.add(ground);
   const chart = document.createElement("canvas");
@@ -283,7 +285,7 @@ export function monaco(scene) {
   }
   ports(g, data.shore);
   const cy = altitude(82, -92);
-  casino(scene, g, 82, cy, -92, -2.54, 1.36);
+  casino(scene, g, 82, cy, -92, -2.54, 1.36, true);
   for (const [r, y, col] of [
     [11, 0.42, "#fff5d8"],
     [10.5, 0.51, "#337851"],
@@ -332,6 +334,7 @@ export function monaco(scene) {
       g.add("tube", x, altitude(x, z) + 1.2, z, 0.1, 2.4, 0.1, "#eee4c9");
     }
   }
+  mobilier(scene, g, network, altitude, free, lamps);
   g.done();
   coast(scene, 4.35);
   return {

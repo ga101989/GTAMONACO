@@ -149,7 +149,7 @@ export function ui(chart, game, travel) {
             : "")
       : "";
     el("speed").textContent = player.car
-      ? names[player.car.type] +
+      ? (player.car.spec?.name || names[player.car.type]) +
         "\n" +
         Math.round(Math.abs(player.car.speed) * 3.6) +
         " km/h"
@@ -186,7 +186,7 @@ export function ui(chart, game, travel) {
           ? "E · " +
             (v.owner === player.id ? "Conduire" : "Voler") +
             " · " +
-            names[v.type]
+            (v.spec?.name || names[v.type])
           : "");
     const area =
       x < -266

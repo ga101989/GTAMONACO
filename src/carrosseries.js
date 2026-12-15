@@ -8,8 +8,11 @@ const paint = [0xffffff, 1], glass = [0x142338, 2], chrome = [0xbec9d3, 0.7],
   trim = [0x141920, 0.12], rubber = [0x121417, 0.02], alloy = [0x536273, 0.55],
   head = [0xe3f6ff, -1], tail = [0xff1510, -1];
 
-export function body(type, color) {
+export function shell(type) {
   if (!shells.has(type)) shells.set(type, build(type));
+  return shells.get(type);
+}
+export function body(type, color) {
   const mat = new T.MeshPhongMaterial({
     vertexColors: true, shininess: 85, specular: 0x777777,
   });
@@ -64,7 +67,7 @@ export function body(type, color) {
           #include <opaque_fragment>
         `);
   };
-  const mesh = new T.Mesh(shells.get(type), mat);
+  const mesh = new T.Mesh(shell(type), mat);
   mesh.userData.motion = motion.value;
   mesh.addEventListener("removed", () => mat.dispose());
   return mesh;

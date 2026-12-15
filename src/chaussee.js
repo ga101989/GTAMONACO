@@ -2,7 +2,7 @@ import * as T from "three";
 
 // Pavage local de 192 m en haute résolution. Seule la zone qui entoure
 // la caméra est redessinée, après un déplacement d'au moins 24 m.
-export function chaussee(material, roads) {
+export function chaussee(material, roads, crossings) {
   const size = 192, pixels = 1536;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = pixels;
@@ -68,10 +68,44 @@ export function chaussee(material, roads) {
         ctx.fillStyle="#414551";
         ctx.fill();
       }
+    // Usure de la bande de roulement et raccord au caniveau.
+    for(const {p,w} of nearby){
+      for(let i=1;i<p.length;i++){
+        const [x,z]=p[i-1],[a,b]=p[i],d=Math.hypot(a-x,b-z);
+        if(d<1) continue;
+        ctx.save();
+        ctx.translate(x,z);
+        ctx.rotate(Math.atan2(b-z,a-x));
+        for(const sign of [-1,1]){
+          ctx.fillStyle="rgba(14,18,24,.13)";
+          for(const j of [-.74,.74]) ctx.fillRect(0,sign*w*.25+j-.21,d,.42);
+          if(d>22) {
+            ctx.fillStyle="#262d34";
+            ctx.fillRect(3,sign*(w*.5-.24)-.14,.62,.28);
+            ctx.fillStyle="#69717a";
+            for(let k=0;k<6;k++) ctx.fillRect(3+k*.11,sign*(w*.5-.24)-.14,.04,.28);
+          }
+        }
+        ctx.restore();
+      }
+    }
     ctx.lineCap="butt";
     ctx.setLineDash([3.5,5]);
     for (const {p,w} of nearby) if (w>6) stroke(p,.16,"#f5f2e7");
     ctx.setLineDash([]);
+    for(const {x,z,w,angle} of crossings) {
+      if(Math.abs(x-center.x)>102 || Math.abs(z-center.y)>102) continue;
+      ctx.save();
+      ctx.translate(x,z);
+      ctx.rotate(angle);
+      ctx.fillStyle="#414551";
+      ctx.fillRect(-2.2,-w/2+.6,4.4,w-1.2);
+      ctx.fillStyle="#eae7d9";
+      const n=Math.floor(w-1);
+      for(let i=0;i<n;i++) ctx.fillRect(-1.55,i-(n-1)*.5-.26,3.1,.52);
+      for(const sign of [-1,1]) ctx.fillRect(sign*2.35-.13,sign>0 ? .15 : -w*.5+.65,.26,w*.5-.8);
+      ctx.restore();
+    }
     texture.needsUpdate=true;
   };
 }

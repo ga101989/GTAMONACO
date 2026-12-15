@@ -3,6 +3,7 @@ import { build } from "esbuild";
 const out = await build({
   entryPoints: ["src/main.js"],
   bundle: true,
+  loader: { ".glb": "base64" },
   minify: true,
   write: false,
   outdir: "out",
@@ -27,6 +28,7 @@ fs.writeFileSync(
       () =>
         "<!--" +
         fs.readFileSync("node_modules/three/LICENSE", "utf8") +
+        fs.readFileSync("node_modules/meshoptimizer/LICENSE.md", "utf8") +
         "--></body>",
     ),
 );

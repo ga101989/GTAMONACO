@@ -338,7 +338,6 @@ export function monaco(scene, finishes) {
   coast(scene, 4.35);
   return {
     real: true,
-    ground,
     roads: data.roads,
     chart,
     lamps,

@@ -17,14 +17,12 @@ import { ui, el } from "./ui.js";
 
 const canvas = el("view"),
   gl = canvas.getContext("webgl2", {
-    alpha: __CESIUM__ && real,
     antialias: true,
     powerPreference: "high-performance",
   }),
   renderer = gl
     ? new T.WebGLRenderer({
         context: gl,
-        alpha: __CESIUM__ && real,
         canvas,
         antialias: true,
         powerPreference: "high-performance",
@@ -205,16 +203,6 @@ if(showroom){
   el("applyCar").onclick=()=>closeGarage(true);
   el("help").textContent+="　 G · Garage";
 }
-const earth = __CESIUM__ && gl && real ? require("./cesium.js").earthView({
-  canvas,city,camera,orbit,run,
-  startAtPort(angle){
-    yaw=angle; pitch=.26; manual=0;
-    start();
-  }
-}) : null;
-if (__CESIUM__) {
-  for(const id of ["drivePort","tour","earthMode"]) el(id).hidden=!earth;
-}
 let ignoreUntil = 0;
 function start() {
   audio.start();
@@ -231,7 +219,6 @@ function start() {
 function pause() {
   keys.clear();
   state = "pause";
-  earth?.hide();
   audio.stop();
   document.exitPointerLock();
   menu.hidden = false;
@@ -269,7 +256,6 @@ el("sub").textContent = real
   ? "EXPLORATION LIBRE   /   CARTE OPENSTREETMAP"
   : "TROIS DESTINS   /   CIRCUIT ET MISSIONS";
 
-if (earth) el("sub").textContent="MONACO   /   CESIUM 3D   ·   PHOTOS AÉRIENNES IGN";
 if (!gl) el("sub").textContent += " · VUE AÉRIENNE (WEBGL 2 INDISPONIBLE)";
 play.onclick = start;
 canvas.onmousedown = () => {
@@ -293,10 +279,6 @@ addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (k === "tab" && state==="play") e.preventDefault();
   if (e.repeat || e.ctrlKey || e.metaKey) return;
-  if(earth && k==="c" && (state==="play" || state==="fly")){
-    earth.change();
-    return;
-  }
   if(state==="garage"){
     if(k==="escape" || k==="g") closeGarage(false);
     if(k==="arrowleft" || k==="arrowright") showroom.next(k==="arrowleft"?-1:1);
@@ -442,13 +424,10 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.06, (now - last) / 1000);
   last = now;
-  if (state === "garage") { earth?.hide(); return showroom.render(dt); }
+  if (state === "garage") return showroom.render(dt);
   if (state === "pause" || state === "map") return;
   let distance = 0;
-  if (state === "fly") {
-    earth?.visit(dt);
-    distance = orbit.update();
-  }
+  if (state === "fly") distance = orbit.update();
   else if (state === "title") {
     time += dt;
     if (real) {
@@ -496,14 +475,11 @@ function frame(now) {
     else l.position.copy(city.lamps[i - 2]);
     l.intensity = night * (i < 2 ? 95 : 38);
   });
-  const photo=earth?.update(state,player,night);
-  if(!photo) {
-    city.update(camera, night);
-    showroom?.update(camera,night);
-    crowd?.(camera,dt);
-    if (gl) renderer.render(scene, camera);
-    else renderer.draw(city, run, yaw, state, night, time);
-  }
+  city.update(camera, night);
+  showroom?.update(camera,night);
+  crowd?.(camera,dt);
+  if (gl) renderer.render(scene, camera);
+  else renderer.draw(city, run, yaw, state, night, time);
   frames++;
   if (now - stamp > 1000) {
     const fps = (1000 * frames) / (now - stamp);
@@ -520,7 +496,7 @@ function frame(now) {
     stats.textContent =
       Math.round((1000 * frames) / (now - stamp)) +
       " FPS · " +
-      (photo ? "Cesium · 0" : renderer.info.render.calls) +
+      renderer.info.render.calls +
       " appels · " +
       Math.round(p.x) +
       " / " +

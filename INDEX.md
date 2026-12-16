@@ -4,8 +4,6 @@
 
 ## Ajouts de l’édition locale 3D
 
-- [Cesium et photos IGN](docs/SOURCES-CESIUM.md), [rendu](src/cesium.js), [coordonnées](src/geo.js) et [parcours du port](src/route-cesium.js)
-
 - [PNJ](docs/PNJ.md), [placement](src/population.js), [articulations](src/articulations.js), [chargement](src/pnj.js) et [tests](pnj-test.mjs)
 - [Grille et portiques du circuit](src/circuit.js) et [repères](docs/CIRCUIT.md)
 

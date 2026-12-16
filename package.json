@@ -6,9 +6,12 @@
     "dev": "vite dist",
     "build": "node portable.mjs",
     "portable": "node portable.mjs",
-    "test": "node trafic.mjs && node scenarios.mjs && node lap.mjs && node routes.mjs && node exploration.mjs && node garage-test.mjs && node pnj-test.mjs"
+    "test": "node trafic.mjs && node scenarios.mjs && node lap.mjs && node routes.mjs && node exploration.mjs && node garage-test.mjs && node pnj-test.mjs && node geo-test.mjs && node route-cesium-test.mjs && node cesium-test.mjs",
+    "build:cesium": "node portable.mjs --cesium",
+    "cesium": "npm run build:cesium && vite preview --outDir dist-cesium --host 127.0.0.1 --port 5174 --strictPort"
   },
   "dependencies": {
+    "cesium": "1.148.1",
     "three": "0.175.0"
   },
   "devDependencies": {

@@ -11,6 +11,12 @@ La carte repose sur les données © [OpenStreetMap contributors](https://www.ope
 
 Voir [la note de reprise](docs/REPRISE.md), [l’index technique](INDEX.md) et [les données](docs/DONNEES.md).
 
+## Édition Cesium
+
+Lance `npm ci` puis `npm run cesium` et ouvre [le jeu avec Cesium](http://127.0.0.1:5174/). Choisis **Conduire au port** pour prendre la GT3 RS sur Albert-Ier. **C** alterne entre la ville en 3D avec photos de l’IGN, la vue aérienne et la carte locale. **B** puis **Visite du port** permettent de suivre les quais sur 879 m.
+
+Les photos aériennes demandent une connexion. La conduite et les collisions utilisent toujours la carte de Riviera. Voir [les sources, les limites et les commandes](docs/SOURCES-CESIUM.md).
+
 ## Personnages et circuit
 
 Le projet est non commercial. [Les 23 modèles de PNJ](docs/PNJ.md) sont présents en exploration et dans les missions. Sur la place du Casino, approche-toi des gardes, des passants et du personnel du café. Les marcheurs changent de direction devant les obstacles. Les PNJ ne bloquent pas les véhicules.

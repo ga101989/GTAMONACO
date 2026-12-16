@@ -1,0 +1,12 @@
+#globe {position:absolute;inset:0;pointer-events:none}
+#globe .cesium-widget, #globe canvas {width:100%;height:100%;display:block}
+#earthCredits {position:absolute;bottom:0;right:0;z-index:5;max-width:100%;font-size:10px;line-height:14px;color:#fff;background:#062839e0}
+#earthCredits .cesium-widget-credits {position:static!important;padding:1px 5px}
+#earthCredits a {color:white}
+#earthLabel {position:absolute;top:3%;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;background:#082737e6;color:#ffefce;border:1px solid #ffffff44;border-radius:4px;padding:8px 13px;font-size:12px;letter-spacing:.045em}
+#locator {pointer-events:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;width:27px;height:31px;background:white;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%)}
+#locator::after {content:"";position:absolute;inset:5px 4px;background:#ed3d28;clip-path:inherit}
+#earthMode,#tour,#drivePort {background:#12384b;color:ivory;border:1px solid #fffa}
+#earthMode:hover,#tour:hover,#drivePort:hover {background:ivory;color:#12384b}
+#menu.pause #drivePort {display:none}
+@media (max-width:760px){#earthLabel{top:14%;font-size:10px}#earthCredits{font-size:9px}#survol div{max-width:95vw}}

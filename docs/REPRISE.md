@@ -6,7 +6,7 @@ Depuis la racine du dépôt, exécuter `npm ci`, `npm test`, `npm run build` pui
 
 - [PNJ](PNJ.md) décrit le fichier optimisé, les 23 modèles, la marche et les tests. Les sources individuelles restent facultatives pour reconstruire le jeu.
 - [Circuit](CIRCUIT.md) indique les voies OSM utilisées pour les deux portiques, le damier, les 14 places et les glissières. Les cartes des jeux de référence restent hors du dépôt.
-- [Données](DONNEES.md) précise la provenance des deux revêtements CC0 et le fonctionnement du lien Street View depuis le survol. Cesium reste une piste pour un affichage connecté.
+- [Données](DONNEES.md) précise la provenance des deux revêtements CC0 et le fonctionnement du lien Street View depuis le survol. L’[édition Cesium](SOURCES-CESIUM.md) se lance avec `npm run cesium` sur le port 5174. Elle combine les orthophotos IGN et la carte OSM sans compte ion. Le serveur classique sur le port 5173 reste indépendant.
 - Contrôler le départ à pied au Casino puis en voiture, les deux modes, la vue de départ et les glissières du Fairmont. Le test Node ne compile pas les shaders WebGL.
 
 ## Garage et modèles des joueurs

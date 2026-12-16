@@ -1,4 +1,5 @@
 import { MathUtils } from "three";
+import { toGeo } from "./geo.js";
 import { altitude } from "./monaco.js";
 
 // Centre (x, z), distance en mètres, azimut et élévation en radians.
@@ -16,9 +17,7 @@ const views = [
 
 // Inverse du repère tourné décrit dans docs/DONNEES.md.
 export function panoramaURL(x,z) {
-  const east=.8*(x+400)+.6*(z-150);
-  const north=.6*(x+400)-.8*(z-150);
-  const lat=43.735+north/111100, lon=7.425+east/80500;
+  const {lat,lon}=toGeo(x,z);
   return "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint="+
     lat.toFixed(6)+"%2C"+lon.toFixed(6);
 }
@@ -91,5 +90,13 @@ export function survol(canvas, camera, panel) {
     if (ruler.textContent !== label) ruler.textContent = label;
     return distance;
   }
-  return {focus, update};
+  function track(target, yaw) {
+    x=target.x;
+    z=target.z;
+    distance=77;
+    angle=yaw;
+    elevation=.86;
+    street.href=panoramaURL(x,z);
+  }
+  return {focus, update, track};
 }

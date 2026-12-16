@@ -8,3 +8,5 @@ prompts/
 MANIFEST.json
 docs/CONVERSATION.md
 *.bundle
+
+dist-cesium/

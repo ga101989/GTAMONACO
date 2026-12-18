@@ -109,7 +109,7 @@ for (const id of [0,1,2]) {
 }
 console.log("Isolation, position assise et course des trois personnages vérifiés.");
 
-// Contrôler les semelles du modèle intégré, sans dépendance aux GLB privés.
+// Contrôler les semelles du modèle intégré, sans dépendance aux GLB de la galerie.
 for (const fps of [30,60,120]) {
   let clear = true;
   const hero = axel(new T.Scene(), {...city, clear: () => clear}, 0);

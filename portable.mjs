@@ -22,7 +22,7 @@ const out = await build({
 });
 if (Object.keys(out.metafile.inputs).some(path =>
   path.startsWith("avatars.local/") || /^src\/(portrait|galerie|lunettes)\.js$/.test(path)))
-  throw Error("Le jeu ne doit pas importer la galerie privée.");
+  throw Error("Le jeu ne doit pas importer la galerie des personnages.");
 const [js, css] = out.outputFiles;
 const html = fs
     .readFileSync("index.html", "utf8")

@@ -8,7 +8,7 @@ Depuis la racine du dépôt, exécuter `npm ci`, `npm test`, `npm run build` pui
 
 Le jeu utilise toujours les personnages d’origine et les animations de [demarche.js](../src/demarche.js). Les joueurs n’importent aucun modèle de la galerie. La compilation vérifie cette séparation.
 
-[portable.mjs](../portable.mjs) génère le jeu dans `dist/index.html`. Si des fichiers Axel.glb, Alexander.glb ou Akira.glb existent dans `avatars.local/`, il construit séparément la galerie privée `dist/axel.html`. Ne pas diffuser le dossier dist en entier. Les modèles et la galerie restent hors Git.
+[portable.mjs](../portable.mjs) génère le jeu dans `dist/index.html`. Il construit aussi la galerie séparée `dist/axel.html` à partir des trois modèles versionnés dans [avatars.local](../avatars.local/). Chaque GLB contient ses textures de visage et de vêtements. Les photos sources, le générateur local, les sauvegardes et la page générée de la galerie restent hors Git. Sans les GLB, le jeu fonctionne et le bouton de la galerie reste masqué après compilation.
 
 Avec `npm run dev`, Vite active **Personnages** au menu et en pause quand la galerie est disponible. Les liens `?axel`, `?alexander` et `?akira` ouvrent directement un aperçu. Une page intégrée charge son propre rendu WebGL seulement à l’ouverture. Retour ou Échap la ferme et restaure le menu précédent. Les lunettes sont réglables dans l’aperçu et mémorisées dans l’onglet. Tab continue de changer le joueur en partie.
 

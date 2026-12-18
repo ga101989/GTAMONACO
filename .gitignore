@@ -10,6 +10,9 @@ docs/CONVERSATION.md
 *.bundle
 
 /key.rtf
-# Portraits et modèles personnels hors dépôt
-avatars.local/
+# Seuls les trois GLB de la galerie sont versionnés.
+/avatars.local/*
+!/avatars.local/Axel.glb
+!/avatars.local/Alexander.glb
+!/avatars.local/Akira.glb
 dist/axel.html

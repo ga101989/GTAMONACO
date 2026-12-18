@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "node portable.mjs",
     "portable": "node portable.mjs",
-    "test": "node trafic.mjs && node scenarios.mjs && node lap.mjs && node routes.mjs && node exploration.mjs && node garage-test.mjs && node pnj-test.mjs && node collisions-test.mjs && node obstacles-test.mjs && node relief-test.mjs && node perf-test.mjs && node terrain-ion-test.mjs && node geo-ion-test.mjs && node batiments-ion-test.mjs && node hauteur-photo-test.mjs && node avatar-test.mjs"
+    "test": "node trafic.mjs && node scenarios.mjs && node lap.mjs && node routes.mjs && node exploration.mjs && node garage-test.mjs && node pnj-test.mjs && node collisions-test.mjs && node obstacles-test.mjs && node relief-test.mjs && node perf-test.mjs && node terrain-ion-test.mjs && node geo-ion-test.mjs && node batiments-ion-test.mjs && node hauteur-photo-test.mjs && node avatar-test.mjs && node conduite-test.mjs"
   },
   "dependencies": {
     "3d-tiles-renderer": "0.5.5",

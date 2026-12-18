@@ -13,13 +13,14 @@ export function game(scene, city) {
   let index = 0,
     message = "",
     timeout = 0,
-    impactDelay = 0;
+    impactDelay = 0,
+    godMode = false;
   function notify(t) {
     message = t;
     timeout = 3.1;
   }
   const alarm = police(scene, city, notify),
-    mission = missions(scene, heroes, notify);
+    mission = missions(scene, heroes, notify, setWanted);
   if (real) {
     heroes.forEach((h, i) => {
       const [, x, z] = spots[i];
@@ -103,15 +104,26 @@ export function game(scene, city) {
     }
     return target;
   }
-  function heat(h, n = 1) {
-    h.stars = Math.min(5, h.stars + n);
+  function setWanted(h, stars) {
+    h.stars = godMode ? 0 : stars;
     h.lost = 0;
+  }
+  function heat(h, n = 1) {
+    setWanted(h, Math.min(5, h.stars + n));
+  }
+  function toggleGodMode() {
+    godMode = !godMode;
+    if (godMode) {
+      for (const h of heroes) setWanted(h, 0);
+      alarm.clear();
+    }
+    notify(godMode ? "God Mode · Police désactivée" : "Police réactivée");
   }
   function mount(h, v) {
     if (v.owner !== h.id) {
       heat(h);
       v.owner = h.id;
-      notify("Véhicule volé · +1 étoile");
+      notify(godMode ? "Véhicule volé" : "Véhicule volé · +1 étoile");
     }
     v.driver = h;
     v.ai = false;
@@ -135,7 +147,8 @@ export function game(scene, city) {
         if (city.occupied(x, z) || !accessible(v, x, z)) continue;
         h.ride(false);
         v.driver = null;
-        v.speed = 0;
+        v.speed = v.drift = v.skid = 0;
+        v.heading = v.yaw;
         h.car = null;
         h.reset(x, z);
         h.root.rotation.y = v.yaw;
@@ -202,7 +215,7 @@ export function game(scene, city) {
       }
       if (!clear) continue;
       car.p.set(x,height(x,z),z);
-      Object.assign(car,{yaw,heading:yaw,speed:0,steer:0,lastX:x,lastZ:z});
+      Object.assign(car,{yaw,heading:yaw,speed:0,steer:0,drift:0,skid:0,wheelAngle:0,engine:null,lastX:x,lastZ:z});
       pose(car);
       h.p.copy(car.p);
       h.yaw = yaw;
@@ -222,6 +235,7 @@ export function game(scene, city) {
         else notify("Approche-toi d’un véhicule arrêté");
       }
     }
+    if (k === "k") toggleGodMode();
     if (k === "t") recover(h);
     if (k === "f") mission.interact(h);
     if (k === "x") mission.cancel();
@@ -232,8 +246,8 @@ export function game(scene, city) {
     old.yaw = yaw;
     if (!old.car) old.ride(false);
     if (old.car) {
-      old.car.speed = 0;
-      old.car.steer = 0;
+      old.car.speed = old.car.steer = old.car.drift = old.car.skid = 0;
+      old.car.heading = old.car.yaw;
     }
     old.root.visible = !old.car || old.car.type === 2;
     index = (index + 1) % 3;
@@ -257,7 +271,7 @@ export function game(scene, city) {
         if (impactDelay > 0) return;
         impactDelay = 1.5;
         heat(h, speed > 24 ? 2 : 1);
-        notify("Collision · Recherche en cours");
+        notify(godMode ? "Collision" : "Collision · Recherche en cours");
       });
       h.p.copy(v.p);
       if (v.type === 2) {
@@ -268,7 +282,7 @@ export function game(scene, city) {
       }
     } else h.move(sim, keys, yaw);
     ai(sim, h, mission.active === 1);
-    alarm.update(sim, h);
+    if (!godMode) alarm.update(sim, h);
     mission.update(dt, h);
     for (const v of cars) v.root.visible = !v.off && dist(h.p, v.p) < 155;
     for (const p of heroes)
@@ -288,6 +302,9 @@ export function game(scene, city) {
     action,
     nearest,
     notify,
+    get godMode() {
+      return godMode;
+    },
     get h() {
       return heroes[index];
     },

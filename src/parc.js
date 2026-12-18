@@ -15,7 +15,8 @@ export function equip(v,index,city,others) {
   if (city && !valid({...v,...next}, city, others.filter(car=>car!==v))) return false;
   Object.assign(v,next);
   v.root.geometry = shell(spec.type);
-  v.speed = v.steer = 0;
+  v.speed = v.steer = v.wheelAngle = v.drift = v.skid = 0;
+  v.heading = v.yaw;
   pose(v);
   v.root.children[0].scale.set(r*1.14,1,spec.length*.53);
   return true;

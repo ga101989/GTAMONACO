@@ -313,6 +313,13 @@ el("sub").textContent = real
 
 if (!gl) el("sub").textContent += " · VUE AÉRIENNE (WEBGL 2 INDISPONIBLE)";
 play.onclick = start;
+function toggleGodMode() {
+  run.action("k");
+  const button = el("godMode");
+  button.textContent = run.godMode ? "God Mode activé · K" : "Police activée · K";
+  button.setAttribute("aria-pressed", String(run.godMode));
+}
+el("godMode").onclick = toggleGodMode;
 canvas.onmousedown = () => {
   drag = true;
   if (state === "play" && !document.pointerLockElement) start();
@@ -359,6 +366,10 @@ addEventListener("keydown", (e) => {
   }
   if (state === "fly") {
     if (k === "n") hour = hour >= 6 && hour < 19 ? 22 : 14;
+    return;
+  }
+  if (k === "k" && ["title", "play", "pause"].includes(state)) {
+    toggleGodMode();
     return;
   }
   if (state === "title") {

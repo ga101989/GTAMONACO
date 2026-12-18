@@ -53,11 +53,13 @@ La version compilée se trouve dans [dist/index.html](dist/index.html). Les dép
 | G | Garage à l’arrêt |
 | ZQSD ou WASD | Marcher ou conduire |
 | Maj, Espace | Courir, sauter ou utiliser le frein à main |
+| Espace + direction + accélérateur | Amorcer et maintenir un drift en voiture |
 | E | Monter ou descendre à faible vitesse |
 | Tab, R | Changer de personnage, activer sa compétence |
 | F, X | Commencer ou valider une mission, abandonner |
 | M, N | Carte et voyage rapide, jour ou nuit |
 | H, V | Klaxon, son |
+| K | God Mode (désactiver ou réactiver la police) |
 | Souris ou flèches | Caméra |
 | F3, P ou Échap | Performances, pause |
 

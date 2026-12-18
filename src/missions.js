@@ -47,7 +47,7 @@ const gallery = [
   [153, 4],
   [43, 4],
 ];
-export function missions(scene, heroes, notify) {
+export function missions(scene, heroes, notify, setWanted) {
   const markers = jobs.map((j) => {
     const group = new T.Group(),
       mat = new T.MeshBasicMaterial({
@@ -183,12 +183,11 @@ export function missions(scene, heroes, notify) {
           } else if ((phase === 1 || phase === 2) && h.id === 1 && h.car) {
             phase++;
             if (phase === 2) {
-              h.stars = Math.max(2, h.stars);
-              h.lost = 0;
+              setWanted(h, Math.max(2, h.stars));
               notify("Traverse la galerie vers le port");
             } else {
               heroes[1].stars = 0;
-              heroes[0].stars = 2;
+              setWanted(heroes[0], 2);
               notify("Au tour d’Axel · Retour au Casino");
             }
           }

@@ -68,6 +68,8 @@ export function vehicle(scene, type, x, z, yaw = 0, color = 0xdb3c28) {
     heading: yaw,
     speed: 0,
     steer: 0,
+    drift: 0,
+    skid: 0,
     r: bike ? 0.48 : 0.98,
     half: bike ? 0.53 : sport ? 1.23 : 0.98,
     driver: null,
@@ -90,7 +92,7 @@ export function pose(v) {
     if (v.spec) v.travelled = (v.travelled || 0) + distance;
     motion.x = (motion.x + distance / (v.type === 2 ? 0.29 : 0.34)) % (2 * Math.PI);
   }
-  motion.y = v.steer * 0.34;
+  motion.y = v.ai || !v.driver ? v.steer * .34 : (v.wheelAngle ?? v.steer * .34);
   v.lastX = x;
   v.lastZ = z;
   v.p.y = height(x, z) + 0.035;
@@ -153,6 +155,7 @@ export function drive(v, dt, keys, city, others, impact) {
   const {dx,dz,yaw,speed}=mouvement(v,dt,keys);
   if (!advance(v, city, others, v.p.x + dx, v.p.z + dz, yaw)) {
     v.heading = v.yaw;
+    v.drift = v.skid = 0;
     if (speed > 6) impact(speed);
     v.speed *= -0.19;
   }

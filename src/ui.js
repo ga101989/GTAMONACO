@@ -2,6 +2,7 @@ import { real, spots } from "./monaco.js";
 import { places as storyPlaces } from "./monde.js";
 export const el = (id) => document.getElementById(id);
 import { jobs } from "./missions.js";
+import { engineProfile } from "./moteur.js";
 import { dist, names } from "./vehicules.js";
 export function ui(chart, game, travel) {
   const places = real ? spots : storyPlaces,
@@ -139,7 +140,7 @@ export function ui(chart, game, travel) {
         : player.cd
           ? Math.ceil(player.cd) + " s"
           : "✓");
-    el("stars").textContent = player.stars
+    el("stars").textContent = game.godMode ? "GOD MODE · POLICE OFF" : player.stars
       ? "★".repeat(player.stars) +
         "☆".repeat(5 - player.stars) +
         (alarm.held
@@ -148,12 +149,20 @@ export function ui(chart, game, travel) {
             ? "  " + Math.ceil(6 - player.lost) + " s"
             : "")
       : "";
-    el("speed").textContent = player.car
-      ? (player.car.spec?.name || names[player.car.type]) +
-        "\n" +
-        Math.round(Math.abs(player.car.speed) * 3.6) +
-        " km/h"
-      : "";
+    const car = player.car;
+    el("speed").hidden = !car;
+    if (car) {
+      const profile = engineProfile(car), rpm = car.engine?.rpm ?? profile.idle;
+      const gear = car.engine?.gear ?? 1;
+      el("vehicleName").textContent = (car.spec?.name || names[car.type]) + (car.drift > .35 ? " · DRIFT" : "");
+      el("speedNumber").textContent = Math.round(Math.abs(car.speed) * 3.6);
+      el("gearNumber").textContent = gear < 0 ? "R" : car.type === 2 ? "D" : gear;
+      el("rpmNumber").textContent = Math.round(rpm/100)*100 + " tr/min";
+      el("rpmFill").style.width = Math.min(100,rpm/profile.limit*100) + "%";
+      el("speed").classList.toggle("redline",rpm > profile.limit*.88);
+      el("rpmMiddle").textContent = profile.limit/2000 + "k";
+      el("rpmLimit").textContent = profile.limit/1000 + "k";
+    }
     const g = mission.goal(player),
       n = mission.nearest(player),
       v = game.nearest(player);
@@ -181,7 +190,7 @@ export function ui(chart, game, travel) {
     el("tip").textContent =
       game.message ||
       (player.car
-        ? "E · Descendre　 Espace · Frein à main　 T · Replacer"
+        ? "E · Descendre　 Espace + direction · Drift　 T · Replacer"
         : v
           ? "E · " +
             (v.owner === player.id ? "Conduire" : "Voler") +

@@ -51,7 +51,7 @@ form.onsubmit=async event=>{
 };
 
 function run(C,viewer,car,tiles) {
-  const keys=new Set(), v={type:1}, scene=viewer.scene;
+  const keys=new Set(), v={type:1,spec:{id:"gt3"}}, scene=viewer.scene;
   const local=new C.Cartesian3(), location=new C.Cartographic(), origin=new C.Cartesian3();
   const rotation=new C.Matrix3(), frame=new C.Matrix4(), matrix=new C.Matrix4();
   let index,anchor,level,grounded,paused=false,ready=false,wheels=[],spin=0,elapsed=0,seen=false,failed=false;
@@ -61,7 +61,7 @@ function run(C,viewer,car,tiles) {
     anchor=C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon,lat));
     level=h;
     const yaw=-C.Math.toRadians(heading);
-    Object.assign(v,{x:0,z:0,yaw,heading:yaw,speed:0,steer:0});
+    Object.assign(v,{x:0,z:0,yaw,heading:yaw,speed:0,steer:0,drift:0,skid:0,engine:null});
     keys.clear();
     elapsed=0;
     grounded=seen=failed=paused=false;

@@ -177,7 +177,7 @@ export function garage(renderer,cityScene,cars){
         if(v.detailed) v.detailed.visible=use;
         if(!use) continue;
         for(const hub of v.hubs) {
-          hub.rotation.set((v.travelled||0)/hub.userData.radius,hub.position.z<0?v.steer*.34:0,0,"YXZ");
+          hub.rotation.set((v.travelled||0)/hub.userData.radius,hub.position.z<0?(v.ai || !v.driver ? v.steer*.34 : (v.wheelAngle ?? v.steer*.34)):0,0,"YXZ");
         }
       }
     },

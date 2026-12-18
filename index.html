@@ -16,12 +16,21 @@
       </div>
       <div id="job"></div>
       <div id="tip"></div>
-      <div id="speed"></div>
+      <div id="speed" hidden aria-label="Tableau de bord">
+        <div id="vehicleName"></div>
+        <div class="speedReadings">
+          <div class="speedValue"><span id="speedNumber">0</span><small>km/h</small></div>
+          <div class="gearValue"><small>RAPPORT</small><span id="gearNumber">1</span></div>
+        </div>
+        <div class="rpmReadings"><span>RÉGIME MOTEUR</span><span id="rpmNumber">0 tr/min</span></div>
+        <div class="rpmTrack"><div id="rpmFill"></div><div class="rpmRedline"></div></div>
+        <div class="rpmScale"><span>0</span><span id="rpmMiddle"></span><span id="rpmLimit"></span></div>
+      </div>
       <div id="switch"></div>
       <div id="place"></div>
       <div id="clock"></div>
       <canvas id="radar" width="360" height="360"></canvas>
-      <div id="help">Tab · Équipe　 M · Carte　 P · Pause</div>
+      <div id="help">Tab · Équipe　 M · Carte　 K · God Mode　 P · Pause</div>
     </section>
     <section id="menu">
       <div class="edition"><i></i> PRINCIPAUTÉ DE MONACO</div>
@@ -29,17 +38,17 @@
       <div id="sub">TROIS DESTINS &nbsp; / &nbsp; UNE PRINCIPAUTÉ</div>
       <div id="controls" hidden>
         Marcher / Conduire <strong>ZQSD / WASD</strong><br />Courir
-        <strong>Maj</strong><br />Saut / Frein à main <strong>Espace</strong
+        <strong>Maj</strong><br />Saut / Frein à main (drift) <strong>Espace</strong
         ><br />Caméra <strong>Souris / flèches</strong><br />Carte et voyage
         rapide <strong>M</strong><br />Changer d’heure <strong>N</strong
         ><br />Changer de personnage <strong>Tab</strong><br />Monter /
         Descendre <strong>E</strong><br />Compétence <strong>R</strong
-        ><br />Mission / Abandon <strong>F / X</strong><br />Replacer le véhicule <strong>T</strong><br />Klaxon / Son
+        ><br />Mission / Abandon <strong>F / X</strong><br />Replacer le véhicule <strong>T</strong><br />God Mode (police) <strong>K</strong><br />Klaxon / Son
         <strong>H / V</strong><br />Performance <strong>F3</strong><br />Pause
         <strong>P / Échap</strong>
       </div>
       <div class="actions">
-        <button id="play" disabled>Chargement…</button><a id="ion" href="?cesium" hidden>Jouer avec les bâtiments Cesium</a><button id="garageButton" hidden>Garage · G</button><button id="portraitButton" hidden>Personnages</button><button id="fly" hidden>Survol 3D</button><a id="mode"></a>
+        <button id="play" disabled>Chargement…</button><a id="ion" href="?cesium" hidden>Jouer avec les bâtiments Cesium</a><button id="garageButton" hidden>Garage · G</button><button id="portraitButton" hidden>Personnages</button><button id="godMode" aria-pressed="false">Police activée · K</button><button id="fly" hidden>Survol 3D</button><a id="mode"></a>
       </div>
       <aside>
         <a

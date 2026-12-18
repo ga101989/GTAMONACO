@@ -513,3 +513,41 @@ aside a {
 #ionBar {position:absolute;bottom:0;left:0;background:#051e29cc;color:white;padding:2px 6px;font-size:11px}
 
 #terrain label,#terrain small{display:block}
+
+#portrait {
+  position:absolute; inset:0; touch-action:none; cursor:grab;
+  background:linear-gradient(0deg,#031823bd,transparent 19%);
+}
+#portrait:active {cursor:grabbing}
+#portrait h2 {font:italic 600 clamp(38px,6vw,88px)/1 Georgia,serif; margin:14px 0; letter-spacing:-.06em}
+#backPortrait {position:absolute; right:5%; top:5%}
+#portraitButton, #backPortrait, .portraitTools button {
+  background:#102c3cdb; border:1px solid #ffffff69; padding:15px 20px;
+}
+#portraitButton:hover, #portrait button:hover {background:ivory; color:#0c2e41}
+.portraitTools {position:absolute; bottom:3.5%; width:100%; text-align:center}
+.portraitTools small {display:block; color:#daebef; margin-top:10px}
+#framing {min-width:132px}
+@media (max-width:620px), (max-height:600px) {
+  #portrait .edition, .portraitTools small {display:none}
+  #portrait h2 {margin:0; font-size:32px}
+  #portraitButton, #portrait button {padding:9px 13px; font-size:13px}
+}
+#cast {display:flex; flex-direction:column; gap:4px; align-items:flex-start}
+#cast button {background:transparent; color:#d5e0eb; padding:9px 0; font-size:15px}
+#cast button[aria-pressed=true], #portrait #cast button:hover {color:#ffdc99; background:transparent}
+#cast button[aria-pressed=true]::before {content:"— "; color:#ff6556}
+@media (max-width:740px) {
+  #portrait .garageTop {top:3%; left:4%}
+  #portrait h2 {font-size:26px}
+  #cast {position:fixed; bottom:11%; left:0; width:100%; flex-direction:row; justify-content:center; gap:14px}
+  #cast button {font-size:13px; text-shadow:0 1px 5px #051423}
+  #cast button[aria-pressed=true]::before {content:""}
+}
+.eyewear:not([hidden]) {display:inline-flex; gap:4px; margin-left:8px}
+@media (max-width:480px) {
+  #portrait .portraitTools button {padding:9px 7px; font-size:12px}
+  #framing {min-width:78px}
+  .eyewear:not([hidden]) {margin-left:2px}
+}
+.portraitTools button[aria-pressed=true] {border-color:#ffdc99;color:#ffdc99}

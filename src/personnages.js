@@ -1,5 +1,6 @@
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import * as T from "three";
+import { gait } from "./demarche.js";
 import { height } from "./monde.js";
 export function axel(scene, world, id = 0) {
   const root = new T.Group();
@@ -56,7 +57,7 @@ export function axel(scene, world, id = 0) {
     return mesh;
   }
 
-  const arms = [], legs = [], knees = [], elbows = [];
+  const feet = [], arms = [], legs = [], knees = [], elbows = [];
   for (const s of [-1, 1]) {
     const thigh = segment(root, s * .096, .925, (shape) => {
       shape(pants, [[-.47, .049, .054], [-.424, .072, .077], [-.34, .075, .09],
@@ -65,12 +66,16 @@ export function axel(scene, world, id = 0) {
     const calf = segment(thigh, 0, -.43, (shape, oval) => {
       shape(pants, [[-.404, .06, .073], [-.37, .069, .077], [-.276, .056, .073, .01],
       [-.13, .076, .087, .015], [-.025, .072, .078], [.041, .055, .062]]);
+    });
+    const foot = segment(calf, 0, -.398, (shape, oval) => {
       shape(id ? 0xe5e6da : shoe, [[-.495, .056, .13, -.056], [-.482, .066, .148, -.056],
       [-.454, .066, .145, -.056]]);
       shape(shoe, [[-.458, .066, .146, -.056], [-.425, .065, .137, -.051],
       [-.404, .06, .105, -.027], [-.361, .054, .068]]);
       if (id) oval(stripe, 0, -.406, -.127, .052, .009, .012);
     });
+    foot.geometry.translate(0,.398,0);
+    feet.push(foot);
     const arm = segment(root, s * .238, 1.446, (shape, oval) => {
       shape(coat, [[-.35, .052, .058], [-.302, .064, .067], [-.19, .071, .078],
       [-.04, .077, .089], [.021, .074, .082], [.063, .052, .064], [.074, .023, .034]]);
@@ -92,7 +97,7 @@ export function axel(scene, world, id = 0) {
     elbows.push(forearm);
   }
 
-  segment(root, 0, 0, (shape, oval) => {
+  const body = segment(root, 0, 0, (shape, oval) => {
     shape(pants, [[.824, .14, .088], [.9, .199, .127], [1.055, .168, .113]]);
     shape(coat, [[id ? .967 : .866, .204, .149], [1.02, .191, .14],
     [1.12, id === 2 ? .158 : .18, .125], [1.32, .214, .147, -.008],
@@ -122,6 +127,8 @@ export function axel(scene, world, id = 0) {
       oval(stripe, 0, 1.249, .272, .096, .011, .007);
       for (const s of [-1, 1]) oval(0x212c39, s * .132, 1.363, -.111, .03, .165, .029, -s * .21);
     }
+  });
+  const head = segment(root, 0, 0, (shape, oval) => {
     // Profil du menton, des pommettes et du crâne.
     shape(skin, [[1.569, .041, .054, -.057], [1.6, .077, .085, -.037],
     [1.674, .097, .109, -.017], [1.753, .098, .112, -.007],
@@ -157,6 +164,8 @@ export function axel(scene, world, id = 0) {
       oval(stripe, 0, 1.755, .163, .061, .023, .066);
     }
   });
+  head.geometry.translate(0,-1.57,0);
+  head.position.y = 1.57;
   const shade = new T.Mesh(
     new T.CircleGeometry(0.45, 20),
     new T.MeshBasicMaterial({
@@ -168,9 +177,9 @@ export function axel(scene, world, id = 0) {
   );
   shade.rotation.x = -Math.PI / 2;
   scene.add(shade);
+  const motion = gait(id, legs, knees, arms, elbows);
+  motion.bind(body,head,feet);
   let vy = 0,
-    phase = 0,
-    walking = 0,
     grounded = true;
   const p = root.position;
   function reset(x, z) {
@@ -178,6 +187,7 @@ export function axel(scene, world, id = 0) {
     vy = 0;
     grounded = true;
     root.rotation.y = 0;
+    ride(false);
   }
   const home = [
     [120, -74],
@@ -203,6 +213,7 @@ export function axel(scene, world, id = 0) {
   };
 
   function move(dt, keys, yaw) {
+    const x = p.x, z = p.z;
     const f = Number(keys.has("w") || keys.has("z")) - Number(keys.has("s")),
       r = Number(keys.has("d")) - Number(keys.has("a") || keys.has("q"));
     const speed =
@@ -245,23 +256,10 @@ export function axel(scene, world, id = 0) {
       vy = 0;
     }
     shade.position.set(p.x, floor + 0.046, p.z);
-    walking += (Number(!!(f || r)) - walking) * (1 - Math.exp(-14 * dt));
-    const running = speed > 5;
-    phase += dt * (running ? 13 : 9);
-    const swing = grounded
-      ? Math.sin(phase) * walking * (running ? 0.84 : 0.52)
-      : 0.65;
-    legs.forEach((leg, i) => {
-      const side = i ? 1 : -1;
-      const lift = grounded ? Math.max(0, side * Math.cos(phase)) * walking : .72;
-      const bend = lift * (running ? 1.39 : .67);
-      leg.rotation.x = side * swing + bend * .45;
-      knees[i].rotation.x = -bend;
-      arms[i].rotation.x = -side * swing - walking * .31;
-      elbows[i].rotation.x = .18 + walking * (running ? .95 : .39);
-    });
+    motion.step(dt, Math.hypot(p.x-x,p.z-z), grounded);
   }
   function ride(seated) {
+    motion.rest();
     legs.forEach((leg, i) => {
       leg.position.x = (i ? 1 : -1) * (seated ? 0.207 : 0.096);
       leg.rotation.x = seated ? 1.19 : 0;
@@ -270,5 +268,21 @@ export function axel(scene, world, id = 0) {
       elbows[i].rotation.x = seated ? .84 : .18;
     });
   }
-  return Object.assign(hero, { p, move, reset, root, ride });
+  // Réaffecter les articulations en une fois, même si le joueur court déjà.
+  function installAvatar(model) {
+    const links = [[legs,"Cuisse"], [knees,"Jambe"], [arms,"Bras"], [elbows,"AvantBras"]]
+      .flatMap(([pair, name]) => ["D","G"].map((side, i) =>
+        ({ pair, i, joint: model.getObjectByName(name + side) })));
+    if (links.some(link => !link.joint)) throw Error("Articulations manquantes");
+    for (const { pair, i, joint } of links) {
+      joint.rotation.x = pair[i].rotation.x;
+      if (pair === legs) joint.position.x = pair[i].position.x;
+      pair[i] = joint;
+    }
+    motion.bind(model.getObjectByName("Buste"), model.getObjectByName("Tete"),
+      ["D","G"].map(side => model.getObjectByName("Pied"+side)));
+    root.clear();
+    root.add(model);
+  }
+  return Object.assign(hero, { p, move, reset, root, ride, installAvatar });
 }

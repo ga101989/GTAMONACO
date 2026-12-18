@@ -10,3 +10,6 @@ docs/CONVERSATION.md
 *.bundle
 
 /key.rtf
+# Portraits et modèles personnels hors dépôt
+avatars.local/
+dist/axel.html

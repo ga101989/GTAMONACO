@@ -4,6 +4,16 @@
 
 Depuis la racine du dépôt, exécuter `npm ci`, `npm test`, `npm run build` puis `npm run dev`. Ouvrir l’URL affichée avec `?survol` pour voir les quais ou `?missions` pour la campagne. Une nouvelle compilation est nécessaire après chaque modification.
 
+## Personnages personnalisés en local
+
+Le fichier [portable.mjs](../portable.mjs) recherche `Axel.glb`, `Alexander.glb` et `Akira.glb` dans `avatars.local/`. En présence d’au moins un modèle, il génère aussi `dist/axel.html`. Ce fichier contient les visages. Le dossier local et cette page restent hors Git. Ne pas diffuser le dossier dist en entier. La page publique `dist/index.html` conserve les personnages d’origine.
+
+Après compilation, `npm run dev` utilise automatiquement la version personnalisée lorsqu’elle existe. Dans le menu **Personnages**, le glisser et les flèches permettent de tourner. La molette et le bouton de cadrage permettent de zoomer. Les paramètres `?axel`, `?alexander` ou `?akira` ouvrent les portraits directement. Le choix du portrait ne change pas le joueur. Utiliser Tab en jeu.
+
+Les modèles dotés du nœud `Solaires` permettent de changer de lunettes depuis **Personnages**, y compris en pause. Axel et Alexander ont un bouton **Lunettes**. Akira a deux boutons, **Solaires** et **Claires**. Un deuxième clic sur le bouton actif retire la monture. Chaque choix s’applique aussi en jeu et reste indépendant jusqu’au rechargement de la page.
+
+La galerie [portrait.js](../src/portrait.js) charge les GLB en mémoire avec WebGL 2. La fonction `installAvatar` de [personnages.js](../src/personnages.js) vérifie les quatre paires d’articulations avant remplacement. Pour chaque côté D et G, les nœuds Jambe et AvantBras sont enfants de Cuisse et Bras. Le corps regarde vers −Z. Les modèles récents ont aussi un nœud Pied sous chaque Jambe. [demarche.js](../src/demarche.js) calcule la phase à partir de la distance parcourue et résout les angles des jambes à partir des trajectoires des chevilles. Les anciens GLB restent compatibles avec des chaussures fixes. [avatar-test.mjs](../avatar-test.mjs) vérifie les poses même sans GLB, et contrôle les fichiers locaux quand ils sont présents.
+
 ## Population, circuit et revêtements
 
 - [PNJ](PNJ.md) décrit le fichier optimisé, les 23 modèles, la marche et les tests. Les sources individuelles restent facultatives pour reconstruire le jeu.

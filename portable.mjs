@@ -20,9 +20,7 @@ const out = await build({
   format: "iife",
 });
 const [js, css] = out.outputFiles;
-fs.writeFileSync(
-  "dist/index.html",
-  fs
+const html = fs
     .readFileSync("index.html", "utf8")
     .replace(
       /<script type="module".*?<\/script>/,
@@ -41,8 +39,21 @@ fs.writeFileSync(
         fs.readFileSync("node_modules/3d-tiles-renderer/LICENSE", "utf8") +
         fs.readFileSync("node_modules/meshoptimizer/LICENSE.md", "utf8") +
         "--></body>",
-    ),
-);
+    );
+fs.writeFileSync("dist/index.html", html);
+// Le fichier suivi par Git reste indépendant des données personnelles.
+const local = "dist/axel.html";
+const avatars = ["Axel", "Alexander", "Akira"].map((name, i) => {
+  const file = "avatars.local/" + name + ".glb";
+  if (!fs.existsSync(file)) return "";
+  const data = fs.readFileSync(file).toString("base64");
+  return '<script type="application/octet-stream" id="avatar' + i + '">' + data + '</script>';
+}).join("");
+if (avatars) {
+  fs.writeFileSync(local, html.replace("<body>", () => "<body>" + avatars));
+} else if (fs.existsSync(local)) {
+  fs.unlinkSync(local);
+}
 
 // Les anciens liens lancent désormais le mode jouable.
 fs.writeFileSync("dist/cesium.html", '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./index.html?cesium"><a href="./index.html?cesium">Jouer avec Cesium</a>');

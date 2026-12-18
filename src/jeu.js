@@ -186,6 +186,7 @@ export function game(scene, city) {
   function change(yaw) {
     const old = heroes[index];
     old.yaw = yaw;
+    if (!old.car) old.ride(false);
     if (old.car) {
       old.car.speed = 0;
       old.car.steer = 0;

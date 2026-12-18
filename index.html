@@ -39,7 +39,7 @@
         <strong>P / Échap</strong>
       </div>
       <div class="actions">
-        <button id="play" disabled>Chargement…</button><a id="ion" href="?cesium" hidden>Jouer avec les bâtiments Cesium</a><button id="garageButton" hidden>Garage · G</button><button id="fly" hidden>Survol 3D</button><a id="mode"></a>
+        <button id="play" disabled>Chargement…</button><a id="ion" href="?cesium" hidden>Jouer avec les bâtiments Cesium</a><button id="garageButton" hidden>Garage · G</button><button id="portraitButton" hidden>Personnages</button><button id="fly" hidden>Survol 3D</button><a id="mode"></a>
       </div>
       <aside>
         <a
@@ -50,6 +50,16 @@
         >　<a href="monaco.json" download>Carte</a> · <a href="immeubles.json" download>Immeubles</a> · <a href="fairmont.json" download>Fairmont</a> · <a href="./facades.html" target="_blank" rel="noopener">Photos des façades</a>
       </aside>
       <footer>43°44′ N &nbsp; 07°25′ E &nbsp; ───── &nbsp; CÔTE D’AZUR</footer>
+    </section>
+    <section id="portrait" hidden aria-label="Personnages en 3D">
+      <div class="garageTop"><span class="edition"><i></i> RIVIERA</span><h2 id="portraitName"></h2><div id="cast"></div></div>
+      <button id="backPortrait">Retour · Échap</button>
+      <div class="portraitTools">
+        <button id="turnLeft" aria-label="Tourner à gauche">←</button>
+        <button id="framing">Plein pied</button>
+        <button id="turnRight" aria-label="Tourner à droite">→</button>
+        <small>Glisser pour tourner · Molette pour zoomer</small>
+      </div>
     </section>
     <section id="garage" hidden>
       <div class="garageTop">

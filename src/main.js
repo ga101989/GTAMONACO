@@ -1,6 +1,7 @@
 import paris from "../assets/facades/paris.jpg";
 import fairmont from "../assets/facades/fairmont.jpg";
 import casino from "../assets/facades/casino.jpg";
+import { portrait } from "./portrait.js";
 import { animateCrowd } from "./pnj.js";
 import stone from "../assets/rue/pavement_01_diff_1k.jpg";
 import asphalt from "../assets/rue/asphalt_02_diff_1k.jpg";
@@ -172,6 +173,29 @@ function toggleFlight() {
 el("fly").onclick = el("land").onclick = toggleFlight;
 const crowd = gl ? animateCrowd(scene) : null;
 const showroom = gl ? garage(renderer,scene,run.cars) : null;
+let studio, beforePortrait;
+if (gl && document.querySelector('script[id^="avatar"]')) {
+  portrait(renderer, run.heroes).then(view => {
+    studio = view;
+    el("portraitButton").hidden = false;
+    el("portraitButton").onclick = () => {
+      if (!["title", "pause"].includes(state)) return;
+      beforePortrait = state;
+      state = "portrait";
+      menu.hidden = true;
+      el("portrait").hidden = false;
+      el("backPortrait").focus({preventScroll:true});
+    };
+    el("backPortrait").onclick = () => {
+      state = beforePortrait;
+      el("portrait").hidden = true;
+      menu.hidden = false;
+      el("portraitButton").focus({preventScroll:true});
+    };
+    const query = new URLSearchParams(location.search);
+    if (state === "title" && studio.selectFrom(query)) el("portraitButton").click();
+  }).catch(err => console.warn("Modèle local indisponible", err));
+}
 let fromGarage, garageCar;
 function openGarage(){
   if(!showroom || flight || !["play","title","pause"].includes(state)) return;
@@ -299,6 +323,12 @@ addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (k === "tab" && state==="play") e.preventDefault();
   if (e.repeat || e.ctrlKey || e.metaKey) return;
+  if (state === "portrait") {
+    if (k === "escape") el("backPortrait").click();
+    if (k === "arrowleft" || k === "arrowright") studio.turn(k === "arrowleft" ? -1 : 1);
+    return;
+  }
+  if (k === "enter" && e.target.closest("button,a")) return;
   if(state==="garage"){
     if(k==="escape" || k==="g") closeGarage(false);
     if(k==="arrowleft" || k==="arrowright") showroom.next(k==="arrowleft"?-1:1);
@@ -445,6 +475,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.06, (now - last) / 1000);
   last = now;
+  if (state === "portrait") return studio.render();
   if (state === "garage") return showroom.render(dt);
   if (state === "pause" || state === "map") return;
   let distance = 0;

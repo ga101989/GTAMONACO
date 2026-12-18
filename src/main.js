@@ -1,7 +1,6 @@
 import paris from "../assets/facades/paris.jpg";
 import fairmont from "../assets/facades/fairmont.jpg";
 import casino from "../assets/facades/casino.jpg";
-import { portrait } from "./portrait.js";
 import { animateCrowd } from "./pnj.js";
 import stone from "../assets/rue/pavement_01_diff_1k.jpg";
 import asphalt from "../assets/rue/asphalt_02_diff_1k.jpg";
@@ -173,28 +172,38 @@ function toggleFlight() {
 el("fly").onclick = el("land").onclick = toggleFlight;
 const crowd = gl ? animateCrowd(scene) : null;
 const showroom = gl ? garage(renderer,scene,run.cars) : null;
-let studio, beforePortrait;
-if (gl && document.querySelector('script[id^="avatar"]')) {
-  portrait(renderer, run.heroes).then(view => {
-    studio = view;
-    el("portraitButton").hidden = false;
-    el("portraitButton").onclick = () => {
-      if (!["title", "pause"].includes(state)) return;
-      beforePortrait = state;
-      state = "portrait";
-      menu.hidden = true;
-      el("portrait").hidden = false;
-      el("backPortrait").focus({preventScroll:true});
-    };
-    el("backPortrait").onclick = () => {
-      state = beforePortrait;
-      el("portrait").hidden = true;
-      menu.hidden = false;
-      el("portraitButton").focus({preventScroll:true});
-    };
-    const query = new URLSearchParams(location.search);
-    if (state === "title" && studio.selectFrom(query)) el("portraitButton").click();
-  }).catch(err => console.warn("Modèle local indisponible", err));
+// La galerie locale ne reçoit ni les joueurs ni le renderer du jeu.
+if (gl && document.body.hasAttribute("data-gallery")) {
+  const button = el("portraitButton"), panel = el("portrait");
+  let beforePortrait, frame;
+  button.hidden = false;
+  button.onclick = () => {
+    if (!["title", "pause"].includes(state)) return;
+    beforePortrait = state;
+    state = "portrait";
+    menu.hidden = true;
+    panel.hidden = false;
+    frame = document.createElement("iframe");
+    frame.title = "Modèles 3D en aperçu";
+    frame.src = "./axel.html" + location.search;
+    panel.append(frame);
+    el("backPortrait").focus({preventScroll:true});
+  };
+  el("backPortrait").onclick = () => {
+    if (state !== "portrait") return;
+    frame.remove();
+    frame = null;
+    panel.hidden = true;
+    state = beforePortrait;
+    menu.hidden = false;
+    button.focus({preventScroll:true});
+  };
+  addEventListener("message", event => {
+    if (frame && event.source === frame.contentWindow && event.data === "close-gallery")
+      el("backPortrait").click();
+  });
+  const query = new URLSearchParams(location.search);
+  if (["axel","alexander","akira"].some(name => query.has(name))) button.click();
 }
 let fromGarage, garageCar;
 function openGarage(){
@@ -325,7 +334,7 @@ addEventListener("keydown", (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey) return;
   if (state === "portrait") {
     if (k === "escape") el("backPortrait").click();
-    if (k === "arrowleft" || k === "arrowright") studio.turn(k === "arrowleft" ? -1 : 1);
+    if (k === "arrowleft" || k === "arrowright") el("portrait").querySelector("iframe").contentWindow.postMessage(k, location.origin);
     return;
   }
   if (k === "enter" && e.target.closest("button,a")) return;
@@ -475,7 +484,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.06, (now - last) / 1000);
   last = now;
-  if (state === "portrait") return studio.render();
+  if (state === "portrait") return;
   if (state === "garage") return showroom.render(dt);
   if (state === "pause" || state === "map") return;
   let distance = 0;

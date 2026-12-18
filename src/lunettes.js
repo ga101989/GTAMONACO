@@ -1,14 +1,12 @@
-// Un état par joueur, partagé entre le personnage et sa copie dans la galerie.
-export function eyewear(model, preview) {
-  const frames = [model, preview].map(root => root.getObjectByName("Solaires"));
-  if (frames.some(frame => !frame)) return null;
+// Les lunettes restent propres à la galerie.
+export function eyewear(model) {
+  const frame = model.getObjectByName("Solaires");
+  if (!frame) return null;
 
   const lenses = [];
-  for (const frame of frames) {
-    frame.traverse(part => {
-      if (part.isMesh && part.material.name === "Verre clair") lenses.push(part);
-    });
-  }
+  frame.traverse(part => {
+    if (part.isMesh && part.material.name === "Verre clair") lenses.push(part);
+  });
   const clear = lenses[0]?.material;
   const tinted = clear?.clone();
   if (tinted) {
@@ -21,10 +19,10 @@ export function eyewear(model, preview) {
   let mode;
   function apply(next) {
     mode = next;
-    for (const frame of frames) frame.visible = mode !== "none";
+    frame.visible = mode !== "none";
     for (const lens of lenses) lens.material = mode === "sun" ? tinted : clear;
   }
-  apply(frames[0].userData.eyewear ?? "sun");
+  apply(frame.userData.eyewear ?? "sun");
   return {
     get mode() { return mode; },
     hasClear: Boolean(clear),

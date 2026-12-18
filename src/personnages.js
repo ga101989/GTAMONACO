@@ -91,6 +91,11 @@ export function axel(scene, world, id = 0) {
     });
     arm.rotation.z = s * .063;
     forearm.rotation.x = .18;
+    const side = s < 0 ? "D" : "G";
+    thigh.name = "Cuisse"+side;
+    calf.name = "Jambe"+side;
+    arm.name = "Bras"+side;
+    forearm.name = "AvantBras"+side;
     legs.push(thigh);
     knees.push(calf);
     arms.push(arm);
@@ -268,21 +273,5 @@ export function axel(scene, world, id = 0) {
       elbows[i].rotation.x = seated ? .84 : .18;
     });
   }
-  // Réaffecter les articulations en une fois, même si le joueur court déjà.
-  function installAvatar(model) {
-    const links = [[legs,"Cuisse"], [knees,"Jambe"], [arms,"Bras"], [elbows,"AvantBras"]]
-      .flatMap(([pair, name]) => ["D","G"].map((side, i) =>
-        ({ pair, i, joint: model.getObjectByName(name + side) })));
-    if (links.some(link => !link.joint)) throw Error("Articulations manquantes");
-    for (const { pair, i, joint } of links) {
-      joint.rotation.x = pair[i].rotation.x;
-      if (pair === legs) joint.position.x = pair[i].position.x;
-      pair[i] = joint;
-    }
-    motion.bind(model.getObjectByName("Buste"), model.getObjectByName("Tete"),
-      ["D","G"].map(side => model.getObjectByName("Pied"+side)));
-    root.clear();
-    root.add(model);
-  }
-  return Object.assign(hero, { p, move, reset, root, ride, installAvatar });
+  return Object.assign(hero, { p, move, reset, root, ride });
 }

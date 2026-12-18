@@ -1,17 +1,14 @@
 import { existsSync } from "node:fs";
 
-// Préserver les paramètres (?missions, ?survol…) et le fichier portable public.
+// Le jeu reste sur index.html, même quand les portraits sont disponibles.
 export default {
   root: "dist",
   plugins: [{
     name: "riviera-local",
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (/^\/(index\.html)?(\?|$)/.test(req.url) && existsSync("dist/axel.html")) {
-          req.url = req.url.replace(/^\/(index\.html)?/, "/axel.html");
-        }
-        next();
-      });
+    transformIndexHtml(html, context) {
+      if (context.path === "/index.html" && existsSync("dist/axel.html"))
+        return html.replace("<body>", "<body data-gallery>");
+      return html;
     },
   }],
 };

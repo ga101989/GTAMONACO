@@ -8,20 +8,19 @@ import {axel} from "./src/personnages.js";
 
 function checkEyewear(initial) {
   const model = new T.Group();
-  assert.equal(eyewear(model, model.clone()), null);
+  assert.equal(eyewear(model), null);
   const frame = new T.Group();
   frame.name = "Solaires";
   if (initial !== "sun") frame.userData.eyewear = initial;
   model.add(frame);
   const clear = new T.MeshStandardMaterial({name: "Verre clair", transparent: true});
   if (initial === "clear") frame.add(new T.Mesh(new T.PlaneGeometry(), clear));
-  const preview = model.clone();
-  const control = eyewear(model, preview);
+  const control = eyewear(model);
   assert.equal(control.hasClear, initial === "clear");
   function check(mode) {
     assert.equal(control.mode, mode);
-    for (const root of [model, preview]) {
-      const glasses = root.getObjectByName("Solaires");
+    {
+      const glasses = model.getObjectByName("Solaires");
       assert.equal(glasses.visible, mode !== "none");
       if (initial === "clear") {
         const lens = glasses.children[0].material;
@@ -41,7 +40,7 @@ function checkEyewear(initial) {
   if (initial === "clear") { control.toggle("clear"); check("none"); }
 }
 for (const mode of ["none", "sun", "clear"]) checkEyewear(mode);
-console.log("Lunettes vérifiées en galerie et sur le modèle de jeu.");
+console.log("Lunettes vérifiées dans la galerie.");
 
 const io = new NodeIO();
 const city = {clear: () => true, ledge: () => -100};
@@ -49,9 +48,7 @@ const joints = ["CuisseD", "CuisseG", "JambeD", "JambeG", "BrasD", "BrasG", "Ava
 
 for (const id of [0,1,2]) {
   const hero = axel(new T.Scene(), city, id);
-  const old = hero.root.children.slice();
-  assert.throws(() => hero.installAvatar(new T.Group()), /Articulations/);
-  assert.deepEqual(hero.root.children, old);
+  assert.equal(hero.installAvatar, undefined);
   const file = "avatars.local/" + hero.name + ".glb";
   const model = new T.Group();
   function add(name, parent) {
@@ -86,16 +83,11 @@ for (const id of [0,1,2]) {
       assert.equal(model.getObjectByName("AvantBras"+s).parent.name, "Bras"+s);
     }
     console.log("GLB local vérifié pour", hero.name);
-  } else {
-    for (const name of joints) add(name, model);
   }
   const pos = hero.p.clone();
   hero.ride(true);
-  hero.installAvatar(model);
-  assert.equal(hero.root.children.length, 1);
-  assert.equal(hero.root.children[0], model);
   assert(hero.p.equals(pos));
-  const joint = name => model.getObjectByName(name);
+  const joint = name => hero.root.getObjectByName(name);
   assert.equal(joint("CuisseD").rotation.x, 1.19);
   hero.ride(false);
   assert.equal(joint("JambeG").rotation.x, 0);
@@ -115,7 +107,7 @@ for (const id of [0,1,2]) {
   assert.equal(shoulder.rotation.x,0);
   assert.equal(joint("CuisseD").rotation.x,1.19);
 }
-console.log("Remplacement, position assise et course des trois personnages vérifiés.");
+console.log("Isolation, position assise et course des trois personnages vérifiés.");
 
 // Contrôler les semelles du modèle intégré, sans dépendance aux GLB privés.
 for (const fps of [30,60,120]) {

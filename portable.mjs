@@ -4,6 +4,7 @@ import buildings, {baseHotel} from "./src/emprises.js";
 const out = await build({
   entryPoints: ["src/main.js"],
   bundle: true,
+  metafile: true,
   // Fournir les contours prédécoupés sans embarquer l'outil de découpe.
   plugins: [{
     name: "emprises",
@@ -19,6 +20,9 @@ const out = await build({
   outdir: "out",
   format: "iife",
 });
+if (Object.keys(out.metafile.inputs).some(path =>
+  path.startsWith("avatars.local/") || /^src\/(portrait|galerie|lunettes)\.js$/.test(path)))
+  throw Error("Le jeu ne doit pas importer la galerie privée.");
 const [js, css] = out.outputFiles;
 const html = fs
     .readFileSync("index.html", "utf8")
@@ -41,20 +45,6 @@ const html = fs
         "--></body>",
     );
 fs.writeFileSync("dist/index.html", html);
-// Le fichier suivi par Git reste indépendant des données personnelles.
-const local = "dist/axel.html";
-const avatars = ["Axel", "Alexander", "Akira"].map((name, i) => {
-  const file = "avatars.local/" + name + ".glb";
-  if (!fs.existsSync(file)) return "";
-  const data = fs.readFileSync(file).toString("base64");
-  return '<script type="application/octet-stream" id="avatar' + i + '">' + data + '</script>';
-}).join("");
-if (avatars) {
-  fs.writeFileSync(local, html.replace("<body>", () => "<body>" + avatars));
-} else if (fs.existsSync(local)) {
-  fs.unlinkSync(local);
-}
-
 // Les anciens liens lancent désormais le mode jouable.
 fs.writeFileSync("dist/cesium.html", '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./index.html?cesium"><a href="./index.html?cesium">Jouer avec Cesium</a>');
 
@@ -70,3 +60,31 @@ fs.copyFileSync("riviera-photo.html","dist/riviera-photo.html");
 fs.copyFileSync("assets/voitures/gt3.glb","dist/gt3.glb");
 fs.copyFileSync("facades.html","dist/facades.html");
 fs.cpSync("assets/facades","dist/facades",{recursive:true});
+
+// La compilation des scènes jouables ne dépend pas de la galerie.
+try {
+  // Le fichier suivi par Git reste indépendant des données personnelles.
+  const local = "dist/axel.html";
+  const avatars = ["Axel", "Alexander", "Akira"].map((name, i) => {
+    const file = "avatars.local/" + name + ".glb";
+    if (!fs.existsSync(file)) return "";
+    const data = fs.readFileSync(file).toString("base64");
+    return '<script type="application/octet-stream" id="avatar' + i + '">' + data + '</script>';
+  }).join("");
+  if (avatars) {
+    const gallery = await build({
+      entryPoints: ["src/galerie.js"], bundle:true, write:false, minify:true, format:"iife",
+    });
+    const page = fs.readFileSync("galerie.html","utf8")
+      .replace("<body>", () => "<body>" + avatars)
+      .replace(/<script type="module".*?<\/script>/, () =>
+        "<style>" + css.text + "</style><script>" +
+        gallery.outputFiles[0].text.replaceAll("</script", "<\\/script") +
+        "</script><!--" + fs.readFileSync("node_modules/three/LICENSE","utf8") + "-->");
+    fs.writeFileSync(local, page);
+  } else if (fs.existsSync(local)) {
+    fs.unlinkSync(local);
+  }
+} catch (error) {
+  console.warn("Galerie locale non reconstruite", error.message);
+}

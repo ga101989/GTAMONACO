@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Riviera • Aperçu des personnages</title>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <section id="portrait" aria-label="Personnages en 3D">
+      <div class="garageTop"><span class="edition"><i></i> RIVIERA · APERÇU 3D</span><h2 id="portraitName"></h2><div id="cast"></div></div>
+      <div class="portraitTools">
+        <button id="turnLeft" aria-label="Tourner à gauche">←</button>
+        <button id="framing">Plein pied</button>
+        <button id="turnRight" aria-label="Tourner à droite">→</button>
+        <small>Glisser pour tourner · Molette pour zoomer</small>
+      </div>
+    </section>
+    <p id="galleryStatus" role="status">Chargement des personnages…</p>
+    <script type="module" src="/src/galerie.js"></script>
+  </body>
+</html>

@@ -2,7 +2,8 @@ import { eyewear } from "./lunettes.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-export async function portrait(renderer, heroes) {
+export async function portrait(renderer) {
+  const heroes = ["Axel", "Alexander", "Akira"];
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(26, 1, .02, 30);
   const get = id => document.getElementById(id);
@@ -16,12 +17,17 @@ export async function portrait(renderer, heroes) {
       model.traverse(o => {
         if (o.isMesh) o.receiveShadow = o.castShadow = true;
       });
-      const preview = model.clone();
-      accessories[id] = eyewear(model, preview);
-      hero.installAvatar(model);
-      return preview;
+      const item = accessories[id] = eyewear(model);
+      if (item) {
+        try {
+          const saved = sessionStorage.getItem("lunettes."+hero);
+          if (saved && saved !== item.mode)
+            item.toggle(saved === "none" ? item.mode : saved);
+        } catch { /* Stockage facultatif. */ }
+      }
+      return model;
     } catch (error) {
-      console.warn("Modèle indisponible", hero.name, error);
+      console.warn("Modèle indisponible", hero, error);
       return null;
     }
   }));
@@ -33,7 +39,7 @@ export async function portrait(renderer, heroes) {
   controls.setAttribute("aria-label", "Lunettes");
   tools.insertBefore(controls, tools.querySelector("small"));
 
-  function showEyewear(item) {
+  function showEyewear(item, name) {
     controls.replaceChildren();
     controls.hidden = !item;
     if (!item) return;
@@ -45,6 +51,7 @@ export async function portrait(renderer, heroes) {
       button.setAttribute("aria-pressed", String(item.mode === mode));
       button.onclick = () => {
         item.toggle(mode);
+        try { sessionStorage.setItem("lunettes."+name,item.mode); } catch { /* Facultatif. */ }
         for (const other of controls.children)
           other.setAttribute("aria-pressed", String(item.mode === other.dataset.mode));
       };
@@ -58,16 +65,16 @@ export async function portrait(renderer, heroes) {
     if (preview) scene.remove(preview);
     preview = previews[index];
     scene.add(preview);
-    showEyewear(accessories[index]);
+    showEyewear(accessories[index],heroes[index]);
     angle = 0;
-    get("portraitName").textContent = heroes[index].name;
+    get("portraitName").textContent = heroes[index];
     for (const b of get("cast").children)
-      b.setAttribute("aria-pressed", String(b.textContent === heroes[index].name));
+      b.setAttribute("aria-pressed", String(b.textContent === heroes[index]));
   }
   previews.forEach((model, i) => {
     if (!model) return;
     const b = document.createElement("button");
-    b.textContent = heroes[i].name;
+    b.textContent = heroes[i];
     b.onclick = () => select(i);
     get("cast").appendChild(b);
   });
@@ -131,7 +138,7 @@ export async function portrait(renderer, heroes) {
   return {
     turn,
     selectFrom(query) {
-      const i = heroes.findIndex((h, index) => previews[index] && query.has(h.name.toLowerCase()));
+      const i = heroes.findIndex((h, index) => previews[index] && query.has(h.toLowerCase()));
       if (i < 0) return false;
       select(i);
       return true;

@@ -8,6 +8,8 @@ const views = [
   ["Tribunes et piscine", -629, 23, 205, 1.09, .64],
   ["Casino", 77, -104, 120, -2.44, .54],
   ["Épingle du Fairmont", 252, -128, 169, -.14, .94],
+  ["Hôtel de Paris", 12, -89, 107, 1.86, .37],
+  ["Fairmont Monte Carlo", 242, -43, 149, -2.91, .48],
   ["Fontvieille", -1129, 337, 395, .1, .77],
   ["Le Rocher", -847, 344, 440, -.42, .65],
   ["Larvotto", 897, -434, 481, -.41, .58],

@@ -1,3 +1,6 @@
+import paris from "../assets/facades/paris.jpg";
+import fairmont from "../assets/facades/fairmont.jpg";
+import casino from "../assets/facades/casino.jpg";
 import { animateCrowd } from "./pnj.js";
 import stone from "../assets/rue/pavement_01_diff_1k.jpg";
 import asphalt from "../assets/rue/asphalt_02_diff_1k.jpg";
@@ -5,7 +8,8 @@ import { garage } from "./garage.js";
 import { equip } from "./parc.js";
 import { survol } from "./survol.js";
 import { atlas3d } from "./atlas3d.js";
-import { monaco, real } from "./monaco.js";
+import { buildingsIon } from "./batiments-ion.js";
+import { monaco, real, altitude } from "./monaco.js";
 import { dark, clock } from "./riviera.js";
 import "./style.css";
 import * as T from "three";
@@ -15,6 +19,13 @@ import { sounds } from "./sons.js";
 import { delta } from "./vehicules.js";
 import { ui, el } from "./ui.js";
 
+import { prepareTerrain } from "./cesium.js";
+
+const online = real && new URLSearchParams(location.search).has("cesium");
+if (online) prepareTerrain(launch);
+else launch(false);
+
+function launch(ion) {
 const canvas = el("view"),
   gl = canvas.getContext("webgl2", {
     antialias: true,
@@ -79,10 +90,16 @@ sun.shadow.normalBias = 0.09;
 sun.shadow.bias = -0.0002;
 sun.shadow.autoUpdate = false;
 scene.fog = new T.FogExp2(0xffedda, 0.00275);
-const city = real ? monaco(scene, gl ? {asphalt, stone} : null) : world(scene),
+const photos = real && gl ? new T.TextureLoader() : null;
+const city = real ? monaco(scene, photos ? {
+  asphalt, stone, paris:photos.load(paris), fairmont:photos.load(fairmont), casino:photos.load(casino)
+} : null) : world(scene),
   run = game(scene, city),
   keys = run.keys,
   audio = sounds();
+const buildings = ion && gl ? buildingsIon({...ion,scene,camera,city,altitude,
+  status:text=>{el("tileStatus").textContent=text;}
+}) : null;
 let player = run.h,
   p = player.p,
   flight = null,
@@ -99,7 +116,7 @@ const menu = el("menu"),
   atlas = el("atlas"),
   stats = document.querySelector("output");
 let state = "title",
-  yaw = real ? -2.54 : 0,
+  yaw = real ? 2.51 : 0,
   pitch = -0.045,
   hour = 15,
   time = 0,
@@ -108,13 +125,14 @@ let state = "title",
 const hud = ui(city.chart, run, (x, z) => {
   if (!run.travel(x, z)) return;
   yaw = real
-    ? x > 45 && x < 70
+    ? x > 230 && x < 275 && z > -100 && z < -60 ? -2.80
+    : x > 45 && x < 70
       ? -2.54
       : -Math.PI / 2
     : z === 2
       ? Math.PI / 2
       : 0;
-  pitch = 0.15;
+  pitch = real && x>230 && x<275 ? -.10 : 0.15;
   atlas.close();
   start();
 });
@@ -122,6 +140,7 @@ const panel = el("survol");
 const orbit = real && gl ? survol(canvas, camera, panel) : null;
 let beforeFlight, wideShadow = false;
 if (orbit) {
+  el("ion").hidden = !!ion;
   el("fly").hidden = false;
   el("help").textContent += "　 B · Survol";
 }
@@ -223,6 +242,7 @@ function pause() {
   document.exitPointerLock();
   menu.hidden = false;
   menu.className = "pause";
+  el("ion").hidden = true;
   el("controls").hidden = false;
   menu.querySelector("h1").textContent = "Pause";
   play.textContent = "Reprendre";
@@ -249,11 +269,11 @@ atlas.oncancel = (e) => {
   toggleMap();
 };
 play.disabled = false;
-play.textContent = real ? "Explorer Monaco" : "Jouer les missions";
+play.textContent = real ? "Jouer à Monaco" : "Jouer les missions";
 el("mode").textContent = real ? "Mode missions" : "Carte OpenStreetMap";
 el("mode").href = real ? "?missions" : "?";
 el("sub").textContent = real
-  ? "EXPLORATION LIBRE   /   CARTE OPENSTREETMAP"
+  ? ion ? "MONACO   /   BÂTIMENTS CESIUM 3D" : "MONACO   /   CARTE OPENSTREETMAP"
   : "TROIS DESTINS   /   CIRCUIT ET MISSIONS";
 
 if (!gl) el("sub").textContent += " · VUE AÉRIENNE (WEBGL 2 INDISPONIBLE)";
@@ -286,6 +306,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   if(k==="g" && showroom) { openGarage(); return; }
+  if (k === "c" && buildings) { buildings.toggle(); return; }
   if (k === "f3") {
     e.preventDefault();
     stats.hidden = !stats.hidden;
@@ -478,6 +499,7 @@ function frame(now) {
   city.update(camera, night);
   showroom?.update(camera,night);
   crowd?.(camera,dt);
+  if (buildings?.update(canvas.width,canvas.height)) sun.shadow.needsUpdate=true;
   if (gl) renderer.render(scene, camera);
   else renderer.draw(city, run, yaw, state, night, time);
   frames++;
@@ -507,3 +529,9 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 if (orbit && new URLSearchParams(location.search).has("survol")) toggleFlight();
+if (ion) {
+  run.action("e");
+  if (player.car) { yaw=player.car.yaw; pitch=.25; }
+  start();
+}
+}

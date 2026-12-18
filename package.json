@@ -6,9 +6,11 @@
     "dev": "vite dist",
     "build": "node portable.mjs",
     "portable": "node portable.mjs",
-    "test": "node trafic.mjs && node scenarios.mjs && node lap.mjs && node routes.mjs && node exploration.mjs && node garage-test.mjs && node pnj-test.mjs"
+    "test": "node trafic.mjs && node scenarios.mjs && node lap.mjs && node routes.mjs && node exploration.mjs && node garage-test.mjs && node pnj-test.mjs && node collisions-test.mjs && node obstacles-test.mjs && node relief-test.mjs && node perf-test.mjs && node terrain-ion-test.mjs && node geo-ion-test.mjs && node batiments-ion-test.mjs && node hauteur-photo-test.mjs"
   },
   "dependencies": {
+    "3d-tiles-renderer": "0.5.5",
+    "polygon-clipping": "0.15.7",
     "three": "0.175.0"
   },
   "devDependencies": {

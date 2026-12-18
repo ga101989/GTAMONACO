@@ -1,7 +1,7 @@
 import * as T from "three";
 import { population } from "./population.js";
 import { circuit } from "./monde.js";
-import { vehicle, pose, touches, delta, dist } from "./vehicules.js";
+import { vehicle, pose, touches, delta, dist, valid, advance } from "./vehicules.js";
 export function traffic(scene, cars, city) {
   const path = new T.CatmullRomCurve3(
     circuit.slice(0, -1).map(([x, z]) => new T.Vector3(x, 0, z)),
@@ -52,6 +52,10 @@ export function traffic(scene, cars, city) {
         )
           continue;
         v.off = false;
+        if (!valid(v, city, cars)) {
+          v.off = true;
+          continue;
+        }
       }
       const t = (v.t + (v.sign * v.speed * dt) / length + 1) % 1,
         next = sample(v, t);
@@ -66,17 +70,9 @@ export function traffic(scene, cars, city) {
         ? 0
         : v.cruise / (1 + Math.abs(delta(ahead.yaw - v.yaw)) * 0.9);
       v.speed += T.MathUtils.clamp(goal - v.speed, -19 * dt, 5 * dt);
-      if (
-        cars.some((o) => o !== v && touches(o, next.x, next.z, 1.96)) ||
-        (!hero.car && dist(hero.p, next) < 2.4)
-      ) {
-        v.speed = 0;
-        continue;
-      }
-      v.t = t;
-      v.p.x = next.x;
-      v.p.z = next.z;
-      v.heading = v.yaw = next.yaw;
+      if (advance(v, city, cars, next.x, next.z, next.yaw)) v.t = t;
+      else v.speed = 0;
+      v.heading = v.yaw;
       pose(v);
     }
     pedestrians(dt, hero);
@@ -101,7 +97,7 @@ export function localTraffic(scene, cars, roads, city) {
       const i = moving.length;
       const v = vehicle(scene, i % 6 === 1 ? 1 : 0, 0, 0, 0, palette[i % 5]);
       v.ai = true;
-      v.speed = 8 + (i % 6);
+      v.speed = v.cruise = 8 + (i % 6);
       v.root.visible = false;
       v.off = true;
       moving.push({
@@ -124,6 +120,7 @@ export function localTraffic(scene, cars, roads, city) {
     for (const a of moving) {
       const v = a.v;
       if (!v.ai) continue;
+      v.speed = Math.min(v.cruise, v.speed + 5 * dt);
       let t = a.t + (dt * a.sign * v.speed) / a.len;
       if (t > 1 || t < 0) {
         a.sign *= -1;
@@ -139,18 +136,21 @@ export function localTraffic(scene, cars, roads, city) {
         v.off = true;
         continue;
       }
-      if (
-        Math.hypot(x - h.p.x, z - h.p.z) < 3.3 ||
-        cars.some(
-          (other) => other !== v && !other.off && touches(other, x, z, 2.52),
-        )
-      )
-        continue;
-      v.off = false;
-      v.p.x = x;
-      v.p.z = z;
-      v.yaw = v.heading = yaw;
-      a.t = t;
+      if (v.off) {
+        // Hors champ, la position précédente ne correspond plus à la route.
+        // N'afficher la voiture qu'à partir d'un emplacement réellement libre.
+        v.p.x = x;
+        v.p.z = z;
+        v.yaw = yaw;
+        a.t = t;
+        v.off = false;
+        if (Math.hypot(x - h.p.x, z - h.p.z) < 8 || !valid(v, city, cars)) {
+          v.off = true;
+          continue;
+        }
+      } else if (advance(v, city, cars, x, z, yaw)) a.t = t;
+      else v.speed = 0;
+      v.heading = v.yaw;
       pose(v);
     }
     pedestrians(dt, h);

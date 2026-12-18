@@ -31,4 +31,12 @@ Ces matériaux génériques ne proviennent pas de prises de vue de Monaco. Pour 
 
 Le lien **Street View ↗** du survol convertit le centre de la vue vers le repère latitude et longitude par la transformation inverse ci-dessus. Il utilise [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) sans clé. Le lien ne transmet que la position choisie sur la maquette quand on l’ouvre. Le panorama disponible peut être éloigné, notamment en mer ou sur une voie privée. Les [consignes de Google](https://about.google/brand-resource-center/products-and-services/geo-guidelines/) excluent la copie des panoramas comme textures par capture ou extraction.
 
-Pour un survol connecté, [Cesium ion](https://cesium.com/learn/ion/content-usage-and-attribution-guide/) propose des tuiles 3D de différents fournisseurs. Vérifier la couverture de Monaco et les conditions de l’offre avant tout prototype. Les [conditions applicables aux contenus de Google dans Cesium](https://cesium.com/legal/terms-for-google/) limitent la copie et le stockage. [L’API Map Tiles de Google en direct](https://developers.google.com/maps/comms/eea/map-tiles) ne propose pas les tuiles photoréalistes aux nouveaux projets soumis aux conditions de l’EEE. Aucune clé et aucune tuile distante ne sont requises ici.
+Le [relief Cesium](CESIUM.md) est facultatif. Le moteur applique les corrections avant de construire la ville.
+
+Les [immeubles supplémentaires](IMMEUBLES.md) et le [contour du Fairmont](../dist/fairmont.json) proviennent du même fournisseur de données OSM sous ODbL 1.0. Les modèles du [Fairmont](https://www.openstreetmap.org/relation/2093796) et de [l’Hôtel de Paris](https://www.openstreetmap.org/relation/8280869) conservent des hauteurs estimées. Les emprises au sol sont adaptées aux chaussées jouables.
+
+## Photos des façades en mode libre
+
+« Jouer à Monaco » utilise les photos locales de `assets/facades/` pour les balcons du Fairmont, les fenêtres de l’Hôtel de Paris et les détails du Casino. Les modèles réutilisent certains motifs sur plusieurs étages. Les coordonnées de texture dans les modules de chaque bâtiment déterminent les portions visibles. Les collisions restent indépendantes du rendu.
+
+Pour ajouter une façade, choisir une vue dégagée du bâtiment, repérer les quatre coins de chaque baie et les associer au modèle avec [facadePhoto](../src/facades-photo.js). Inscrire la source, les modifications et la licence dans les [crédits](../facades.html). Ces photos sont intégrées à la version portable et ne sollicitent aucun service de tuiles.

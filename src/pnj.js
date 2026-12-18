@@ -14,19 +14,28 @@ export function animateCrowd(scene) {
 
   return (camera,dt)=>{
     for(const person of people) {
-      if(!person.visible) continue;
       const data=person.userData.pnj;
-      const near=person.position.distanceToSquared(camera.position)<54**2;
+      const near=person.visible && person.position.distanceToSquared(camera.position)<54**2;
       let instance=instances.get(person);
-      if(near && !instance && models.has(data.id)) {
+      if(!near) {
+        // Three.js recalcule les matrices des os même si le groupe est masqué.
+        // Le détacher garde la pose en cache sans parcourir le squelette.
+        if(instance?.group.parent) {
+          person.remove(instance.group);
+          data.fallback.visible=true;
+        }
+        continue;
+      }
+      if(!instance && models.has(data.id)) {
         instance=models.get(data.id)();
-        person.add(instance.group);
         instances.set(person,instance);
       }
-      data.fallback.visible=!instance || !near;
       if(instance) {
-        instance.group.visible=near;
-        if(near) instance.animate(data,dt);
+        if(!instance.group.parent) {
+          person.add(instance.group);
+          data.fallback.visible=false;
+        }
+        instance.animate(data,dt);
       }
     }
   };

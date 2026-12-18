@@ -52,7 +52,7 @@ function board(scene, title, size, height, x, y, z, yaw, start) {
   }
 }
 
-export function circuit(scene,g,data,altitude,free,network=streets(data.roads)) {
+export function circuit(scene,g,data,altitude,free,network=streets(data.roads),obstacles) {
   const {roads}=data;
   function clear(x,z,r) {
     return free(x,z) && !network.occupied(x,z,r);
@@ -70,6 +70,7 @@ export function circuit(scene,g,data,altitude,free,network=streets(data.roads)) 
     }
     for (const s of [left,right]) {
       const [x,z]=point(s), base=altitude(x,z), height=level-base;
+      obstacles?.box(x,z,1.11,1.09,yaw);
       box(s,base+.43,0,1.08,1.37,1.06,ivory);
       box(s,base+.96,0,1.11,.22,1.09,red);
       for(const a of [-1,1]) for(const b of [-1,1])
@@ -151,6 +152,7 @@ export function circuit(scene,g,data,altitude,free,network=streets(data.roads)) 
       const lo=altitude(...a), hi=altitude(...b), y=(lo+hi)/2;
       const rise=Math.atan2(hi-lo,2), length=Math.hypot(2,hi-lo)+.03;
       const strip=(h,size,depth,col)=>g.add("box",x,y+h,z,length,size,depth,col,yaw+Math.PI/2,rise);
+      obstacles?.box(x,z,2.03,blocks ? .54 : .15,yaw+Math.PI/2);
       if(blocks) {
         strip(.33,.86,.54,Math.floor(t/2)%2?ivory:red);
         strip(.79,.12,.48,ivory);

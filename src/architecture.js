@@ -92,12 +92,91 @@ const ivory = new T.Color("#fcf4e3"), pearl = new T.Color("#eef3f6"),
   teak = new T.Color("#c7a582"), cement = new T.Color("#c7c5c0"),
   gridColors = ["#f5c5b5","#fae4a2","#ebe1ce","#e6eff8"].map(c => new T.Color(c));
 
+// Une plage d'indices par emprise, toit et balcons inclus. Le centroïde
+// pondéré par l'aire ne dépend pas du nombre de points dans les virages.
+function footprint(path, start) {
+  let area = 0, x = 0, z = 0;
+  for (let i=0, j=path.length-1; i<path.length; j=i++) {
+    const [a,b] = path[j], [u,v] = path[i];
+    const cross = a*v - b*u;
+    area += cross;
+    x += (a+u)*cross;
+    z += (b+v)*cross;
+  }
+  return {x:area ? x/(3*area) : path[0][0], z:area ? z/(3*area) : path[0][1],
+    start, hidden:false};
+}
+
+// Conserver un seul appel de dessin par quartier. Si la couverture des tuiles
+// change, ne recopier que les indices des quartiers concernés. Les sommets,
+// les normales et le matériau sont partagés avec le rendu local d'origine.
+function filterDistrict(geometry, ranges) {
+  const index = geometry.index;
+  let original;
+  return covered => {
+    let changed = false;
+    for (const range of ranges) {
+      const hide = !!covered?.(range.x, range.z, "osm");
+      if (hide !== range.hidden) {
+        range.hidden = hide;
+        changed = true;
+      }
+    }
+    if (!changed) return false;
+    original ??= index.array.slice();
+    let count = 0;
+    for (let i=0; i<ranges.length; i++) {
+      const {hidden, start} = ranges[i];
+      if (hidden) continue;
+      const end = ranges[i+1]?.start ?? original.length;
+      index.array.set(original.subarray(start, end), count);
+      count += end-start;
+    }
+    geometry.setDrawRange(0, count);
+    if (count) index.needsUpdate = true;
+    if (count === original.length) original = null;
+    return true;
+  };
+}
+
+// Les volumes ion sans texture ne fournissent pas les UV de nos façades.
+export function dressBuildings(mesh, matrix, groups, ids, night) {
+  const geo = mesh.geometry, a = geo.attributes;
+  if (Array.isArray(mesh.material) || mesh.material.map) return;
+  if (!a.normal) geo.computeVertexNormals();
+  const normalMatrix = new T.Matrix3().getNormalMatrix(matrix);
+  const p = new T.Vector3(), n = new T.Vector3();
+  const count = a.position.count;
+  const uv = new T.BufferAttribute(new Float32Array(count*2),2);
+  const colors = new T.BufferAttribute(new Float32Array(count*3),3);
+  const styles = new T.BufferAttribute(new Uint8Array(count),1);
+  for (let i=0;i<count;i++) {
+    const {min,max} = groups.get(ids?.getX(i) ?? 0);
+    const h = max.y-min.y, seed = Math.abs(Math.round(min.x*157+min.z*359));
+    const style = h<13 ? VILLA : [GRID, LOGGIA, RIBBON][seed%3];
+    p.fromBufferAttribute(a.position,i).applyMatrix4(matrix);
+    n.fromBufferAttribute(a.normal,i).applyNormalMatrix(normalMatrix);
+    const roof = Math.abs(n.y)>.65;
+    const c = roof ? (style===VILLA ? teak : cement) : gridColors[(seed>>3)&3];
+    colors.setXYZ(i,c.r,c.g,c.b);
+    styles.setX(i,roof ? STONE : style);
+    // Projeter le long du mur pour conserver la largeur des fenêtres dans les virages.
+    uv.setXY(i,((p.x-min.x)*n.z-(p.z-min.z)*n.x)/3.2,
+      (p.y-min.y)*Math.max(1,Math.round(h/3.3))/Math.max(.01,h));
+  }
+  geo.setAttribute("uv",uv);
+  geo.setAttribute("color",colors);
+  geo.setAttribute("styleId",styles);
+  mesh.material = facadeMaterial(night);
+}
+
 export function createFacades(scene, night) {
   const chunks = new Map(), mat = facadeMaterial(night);
   function building(path, y, h, color, roof) {
     const [x,z] = path[0], key = Math.floor(x/180)+"/"+Math.floor(z/180);
-    if (!chunks.has(key)) chunks.set(key,{pos:[],uv:[],rgb:[],styles:[],indices:[]});
-    const {pos,uv,rgb,styles,indices} = chunks.get(key);
+    if (!chunks.has(key)) chunks.set(key,{pos:[],uv:[],rgb:[],styles:[],indices:[],ranges:[]});
+    const {pos,uv,rgb,styles,indices,ranges} = chunks.get(key);
+    ranges.push(footprint(path,indices.length));
     const top = y+h, floors = Math.max(1,Math.round(h/3.3)), rise = h/floors;
     const seed = Math.abs(Math.round(x*157+z*359));
     const style = h < 13 || (h < 20 && seed%3 === 0) ? VILLA
@@ -187,7 +266,8 @@ export function createFacades(scene, night) {
     }
   }
   function done() {
-    for (const {pos,uv,rgb,styles,indices} of chunks.values()) {
+    const districts = [];
+    for (const {pos,uv,rgb,styles,indices,ranges} of chunks.values()) {
       const g = new T.BufferGeometry();
       g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
       g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
@@ -195,11 +275,19 @@ export function createFacades(scene, night) {
       g.setAttribute("styleId",new T.Uint8BufferAttribute(styles,1));
       g.setIndex(indices);
       g.computeVertexNormals();
+      districts.push(filterDistrict(g,ranges));
       const mesh = new T.Mesh(g,mat);
+      // Les sommets sont déjà exprimés dans le repère de la ville.
+      mesh.matrixAutoUpdate = false;
       mesh.castShadow = mesh.receiveShadow = true;
       scene.add(mesh);
     }
     chunks.clear();
+    return covered => {
+      let changed = false;
+      for (const filter of districts) if (filter(covered)) changed = true;
+      return changed;
+    };
   }
   return {building,done};
 }

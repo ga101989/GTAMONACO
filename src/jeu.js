@@ -1,7 +1,7 @@
 import { equip } from "./parc.js";
 import { real, spots } from "./monaco.js";
 import { axel } from "./personnages.js";
-import { vehicle, drive, dist, touches, names } from "./vehicules.js";
+import { vehicle, drive, dist, touches, overlap, names } from "./vehicules.js";
 import { traffic, localTraffic } from "./ia.js";
 import { missions } from "./missions.js";
 import { police } from "./police.js";
@@ -24,7 +24,7 @@ export function game(scene, city) {
     heroes.forEach((h, i) => {
       const [, x, z] = spots[i];
       h.reset(x, z);
-      h.yaw = i ? 0 : -2.54;
+      h.yaw = i ? 0 : 2.51;
       h.root.rotation.y = h.yaw;
     });
     for (const o of scene.children)
@@ -41,7 +41,7 @@ export function game(scene, city) {
         i === 2 ? 0 : (i < 2 || i === 8) ? 1 : i % 3,
         x + (i === 0 ? 2.8 : 3),
         z - (i === 0 ? 1.8 : 0),
-        i === 0 ? -0.61 : 0,
+        i === 0 ? -0.61 : i === 6 ? -1.68 : 0,
         [0xdd3322, 0xf5bd32, 0x259b93, 0x48677f][i % 4],
       ])
     : [
@@ -71,14 +71,32 @@ export function game(scene, city) {
   const ai = real
     ? localTraffic(scene, cars, city.roads, city)
     : traffic(scene, cars, city);
-  city.occupied = (x, z) => cars.some((v) => touches(v, x, z, 0.27));
+  city.occupied = (x, z, ignore) =>
+    cars.some((v) => v !== ignore && touches(v, x, z, .39)) ||
+    alarm.units.some((v) => touches(v, x, z, .39)) ||
+    heroes.some((h) => h !== heroes[index] && !h.car &&
+      (x - h.p.x) ** 2 + (z - h.p.z) ** 2 < .78 ** 2);
+  city.blocked = (v) =>
+    alarm.units.some((o) => overlap(v, o)) ||
+    (v.police && cars.some((o) => overlap(v, o))) ||
+    heroes.some((h) => !h.car && touches(v, h.p.x, h.p.z, .39));
+  // Ne pas se téléporter à travers un mur ou une autre voiture en utilisant E.
+  function accessible(v, x, z) {
+    const dx = x - v.p.x, dz = z - v.p.z;
+    const steps = Math.ceil(Math.hypot(dx, dz) / .25);
+    for (let i = 1; i <= steps; i++) {
+      const a = v.p.x + dx * i / steps, b = v.p.z + dz * i / steps;
+      if (!city.clear(a, b, height(a, b)) || city.occupied(a, b, v)) return false;
+    }
+    return true;
+  }
   function nearest(h) {
     let target = null,
       best = 4.7;
     for (const v of cars) {
       if (v.off || v.driver || Math.abs(v.speed) > 4) continue;
       const d = dist(h.p, v.p);
-      if (d < best) {
+      if (d < best && accessible(v, h.p.x, h.p.z)) {
         best = d;
         target = v;
       }
@@ -114,7 +132,7 @@ export function game(scene, city) {
         const a = v.yaw + (i * Math.PI) / 4,
           x = v.p.x + Math.cos(a) * r,
           z = v.p.z - Math.sin(a) * r;
-        if (!city.clear(x, z, height(x, z)) || city.occupied(x, z)) continue;
+        if (city.occupied(x, z) || !accessible(v, x, z)) continue;
         h.ride(false);
         v.driver = null;
         v.speed = 0;

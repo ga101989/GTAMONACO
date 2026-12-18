@@ -1,3 +1,7 @@
+import { hotelParis } from "./hotel-paris.js";
+import { fairmont } from "./fairmont.js";
+import buildings from "./emprises.js";
+import { obstacles } from "./obstacles.js";
 import { circuit } from "./circuit.js";
 import { streets, mobilier } from "./rues.js";
 import * as T from "three";
@@ -7,21 +11,25 @@ import { niveaux, circuitPort } from "./quais.js";
 import { ports } from "./ports.js";
 import { chaussee } from "./chaussee.js";
 import { coteaux } from "./littoral.js";
-const relief = niveaux(data);
+let relief = niveaux(data);
+export function useTerrain(heights) {
+  relief = niveaux({...data, heights});
+}
 export const real =
   typeof location !== "undefined" && !location.search.includes("missions");
-export const spots = [
+const destinations = [
   ["Casino", 57, -127],
   ["Port Hercule", -710, 124],
   ["Fontvieille", -1242, 259],
   ["Palais", -920, 310],
   ["Larvotto", 864, -489],
-  ["Fairmont", 269, -161],
-  ["Tunnel", -47, 35],
+  ["Fairmont", 250, -79],
+  ["Tunnel", -25, 47],
   ["Stade Louis-II", -1320, 367],
   ["Albert-Ier", -619, -63],
   ["Tour Odéon", 763, -717],
 ];
+export const spots = destinations.map(p=>p.slice());
 export function altitude(x, z) {
   const u = T.MathUtils.clamp((x + 2048) / 8, 0, 511.99),
     v = T.MathUtils.clamp((z + 1024) / 8, 0, 255.99);
@@ -121,11 +129,9 @@ export function monaco(scene, finishes) {
   const ctx = chart.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(map, 0, 0);
   ctx.translate(2048, 1024);
-  const mask = document.createElement("canvas");
-  mask.width = 4096;
-  mask.height = 2048;
-  const m = mask.getContext("2d", { willReadFrequently: true });
-  m.translate(2048, 1024);
+  const blocks = obstacles(land);
+  const {clear} = blocks;
+  const free = (x,z) => clear(x,z,altitude(x,z),.03);
   function shape(ctx, p, col) {
     ctx.beginPath();
     for (const [x, z] of p) ctx.lineTo(x, z);
@@ -133,7 +139,7 @@ export function monaco(scene, finishes) {
     ctx.fillStyle = col;
     ctx.fill();
   }
-  shape(m, land, "white");
+
   const palette = [
     "#f7d8b8",
     "#f4e3d3",
@@ -143,7 +149,7 @@ export function monaco(scene, finishes) {
     "#e5bda9",
     "#f6d7a2",
   ];
-  for (const [h, p] of data.buildings) {
+  for (const [h, p] of buildings) {
     if (p.length < 3) continue;
     let x = 0,
       z = 0;
@@ -153,54 +159,39 @@ export function monaco(scene, finishes) {
     }
     const y = altitude(x, z),
       col = palette[Math.floor(random() * palette.length)];
-    shape(m, p, "black");
+    blocks.polygon(p);
     shape(ctx, p, "#aa9480");
     f.building(p, y, h, col, h < 19 ? "#bd7256" : "#d6cec3");
   }
+  const hotelBlock = p => {
+    blocks.polygon(p);
+    shape(ctx,p,"#aa9480");
+  };
+  const landmarks = [];
+  function landmark(kind,x,z,build) {
+    const group = new T.Group();
+    g.group(group,build);
+    scene.add(group);
+    landmarks.push({kind,x,z,group});
+  }
+  // Centroïdes des contours extérieurs des deux hôtels.
+  landmark("fairmont",218.62,-11.46,group => fairmont(group,g,hotelBlock,finishes?.fairmont));
+  landmark("hotel-paris",-10.17,-88.67,group => hotelParis(group,g,altitude,hotelBlock,finishes?.paris));
   circuitPort(g, data.roads, altitude, p => {
-    shape(m, p, "black");
+    blocks.polygon(p);
     shape(ctx, p, "#788faa");
-  });
-  f.done();
-  // L'emprise des chaussées prime sur les volumes en surplomb.
-  for (const [w, p] of data.roads)
-    if (w >= 5) {
-      m.beginPath();
-      for (const [x, z] of p) m.lineTo(x, z);
-      m.strokeStyle = "white";
-      m.lineWidth = w;
-      m.stroke();
-    }
-  const pixels = m.getImageData(0, 0, 4096, 2048).data;
-  const free = (x, z) =>
-    Math.abs(x) < 1850 &&
-    Math.abs(z) < 944 &&
-    pixels[4 * ((Math.floor(z) + 1024) * 4096 + Math.floor(x) + 2048)] > 150;
-  function clear(x, z, y, r = 0.39) {
-    const u = (x - 82) * -0.825 - (z + 92) * -0.565,
-      v = (x - 82) * -0.565 + (z + 92) * -0.825;
-    if (Math.abs(u) < 34 + r && v < 5 + r && v > -22 - r) return false;
-    if (Math.hypot(x - 69.55, z + 110.1) < 5.4 + r) return false;
-    return (
-      free(x + r, z + r) &&
-      free(x - r, z + r) &&
-      free(x - r, z - r) &&
-      free(x + r, z - r)
-    );
+  }, blocks);
+  const hideFacades = f.done();
+  // Le corps central et les quatre ailes du Casino suivent les volumes de riviera.js.
+  const yaw = -2.54;
+  function wing(u,v,w,d) {
+    blocks.box(82+1.36*(u*Math.cos(yaw)+v*Math.sin(yaw)),
+      -92+1.36*(v*Math.cos(yaw)-u*Math.sin(yaw)),w*1.36,d*1.36,yaw);
   }
-  for (const spot of spots) {
-    const [, a, b] = spot;
-    outer: for (let radius = 0; radius < 85; radius += 2)
-      for (let i = 0; i < 20; i++) {
-        let x = a + radius * Math.cos(i * 0.314),
-          z = b + radius * Math.sin(i * 0.314);
-        if (clear(x, z, 0, 3.8)) {
-          spot[1] = x;
-          spot[2] = z;
-          break outer;
-        }
-      }
-  }
+  wing(0,-7.5,51,17);
+  wing(0,2,12.8,4);
+  for(const u of [-23,-8,8,23]) wing(u,1.6,6.2,5.3);
+  blocks.circle(69.55,-110.1,5.5);
   for (let i = 1; i < data.shore.length; i++) {
     const [a, b] = data.shore[i - 1],
       [x, z] = data.shore[i],
@@ -218,9 +209,10 @@ export function monaco(scene, finishes) {
     );
   }
   for (const [x, z] of data.trees) {
-    if (!free(x, z) || Math.hypot(x - 57, z + 127) < 50) continue;
+    if (!free(x, z) || network.occupied(x,z,.43) || Math.hypot(x - 57, z + 127) < 50) continue;
     const y = altitude(x, z),
       s = 0.65 + random() * 0.72;
+    blocks.circle(x,z,.2*s);
     if (random() < 0.1) g.palm(x, y, z, s);
     else {
       g.add("tube", x, y + 1.65 * s, z, 0.34, 3.3 * s, 0.34, "#805e47");
@@ -249,11 +241,13 @@ export function monaco(scene, finishes) {
       const x = u - ((v - b) * (w / 2 + 1)) / d,
         z = v + ((u - a) * (w / 2 + 1)) / d,
         y = altitude(x, z);
-      if (!free(x, z)) continue;
+      if (!free(x, z) || network.occupied(x,z,.3)) continue;
       if (random() < 0.34) {
+        blocks.circle(x,z,.2);
         g.palm(x, y, z, 0.92);
         continue;
       }
+      blocks.circle(x,z,.09);
       lamps.push(new T.Vector3(x, y + 5, z));
       g.add("tube", x, y + 2.5, z, 0.15, 5, 0.15, "#2c4153");
       g.add("ball", x, y + 5, z, 0.6, 0.77, 0.6, "#fff8df", 0, 0, 1);
@@ -267,6 +261,8 @@ export function monaco(scene, finishes) {
       x = (u + a) / 2,
       z = (v + b) / 2,
       y = altitude(x, z);
+    blocks.box(u+7*Math.sin(angle),v+7*Math.cos(angle),1.2,1.2,angle);
+    blocks.box(x,z,d+2,17,angle,y+6.1,y+7.8);
     g.add("box", x, y + 7, z, d + 2, 1.2, 17, "#eee0cc", angle);
     g.add("box", x, y + 6.32, z, d * 0.7, 0.12, 0.43, "#fff4bf", angle, 0, 1);
     g.add(
@@ -283,7 +279,7 @@ export function monaco(scene, finishes) {
   }
   ports(g, data.shore);
   const cy = altitude(82, -92);
-  casino(scene, g, 82, cy, -92, -2.54, 1.36, true);
+  landmark("casino",82,-92,group => casino(group, g, 82, cy, -92, -2.54, 1.36, true, finishes?.casino));
   for (const [r, y, col] of [
     [11, 0.42, "#fff5d8"],
     [10.5, 0.51, "#337851"],
@@ -332,16 +328,43 @@ export function monaco(scene, finishes) {
       g.add("tube", x, altitude(x, z) + 1.2, z, 0.1, 2.4, 0.1, "#eee4c9");
     }
   }
-  mobilier(scene, g, network, altitude, free, lamps);
-  circuit(scene, g, data, altitude, free, network);
+  mobilier(scene, g, network, altitude, free, lamps, blocks);
+  circuit(scene, g, data, altitude, free, network, blocks);
+  // Réserver la place du joueur et du véhicule après tout le mobilier.
+  for (const [k,[name,a,b]] of destinations.entries()) {
+    outer: for (let radius=0; radius<85; radius+=1)
+      for (let i=0; i<24; i++) {
+        const x=a+radius*Math.cos(i*Math.PI/12), z=b+radius*Math.sin(i*Math.PI/12);
+        const u=x+(k?3:2.8), v=z-(k?0:1.8);
+        if (clear(x,z,altitude(x,z),.75) && clear(u,v,altitude(u,v),3) &&
+            clear((x+u)/2,(z+v)/2,altitude(x,z),1.45)) {
+          spots[k]=[name,x,z];
+          break outer;
+        }
+      }
+  }
   g.done();
   coast(scene, 4.35);
   return {
     real: true,
     roads: data.roads,
+    onRoad: network.occupied,
     chart,
     lamps,
     clear,
+    // Changer le rendu uniquement. Les emprises de collision et le plan
+    // restent actifs pendant le chargement et le retrait des tuiles.
+    hideBuildings(covered) {
+      let changed = hideFacades(covered);
+      for (const {x,z,kind,group} of landmarks) {
+        const visible = !covered?.(x,z,kind);
+        if (group.visible !== visible) {
+          group.visible = visible;
+          changed = true;
+        }
+      }
+      return changed;
+    },
     ledge: () => 0,
     update: updateRoad,
   };

@@ -40,9 +40,10 @@ export function streets(roads) {
   return {segments,occupied,crossings};
 }
 
-export function mobilier(scene,g,network,altitude,free,lamps) {
+export function mobilier(scene,g,network,altitude,free,lamps,blocks) {
   const add=g.add;
   function post(x,z){
+    blocks?.circle(x,z,.11);
     const y=altitude(x,z);
     add("tube",x,y+.39,z,.14,.86,.14,iron);
     add("tube",x,y+.1,z,.23,.26,.23,iron);
@@ -50,6 +51,7 @@ export function mobilier(scene,g,network,altitude,free,lamps) {
     add("ball",x,y+.83,z,.163,.16,.163,gold);
   }
   function planter(x,z,yaw){
+    blocks?.box(x,z,1.61,.8,yaw);
     const y=altitude(x,z);
     add("box",x,y+.21,z,1.5,.57,.72,"#c79370",yaw);
     add("box",x,y+.49,z,1.61,.12,.8,"#ffe7c0",yaw);
@@ -58,6 +60,7 @@ export function mobilier(scene,g,network,altitude,free,lamps) {
       add("bush",x+i*.48*Math.cos(yaw),y+.92,z-i*.48*Math.sin(yaw),.54,.25,.58,i?red:cream,yaw);
   }
   function bench(x,z,yaw){
+    blocks?.box(x,z,1.88,.5,yaw);
     const y=altitude(x,z);
     const piece=(a,h,b,w,H,d,col)=>add("box",x+a*Math.cos(yaw)+b*Math.sin(yaw),
       y+h,z-a*Math.sin(yaw)+b*Math.cos(yaw),w,H,d,col,yaw);
@@ -100,6 +103,7 @@ export function mobilier(scene,g,network,altitude,free,lamps) {
   for(const [x,z] of [[69,-148],[63,-137],[74,-119],[52,-130]]){
     const base=altitude(x,z);
     if(!free(x,z)||network.occupied(x,z,.6)) continue;
+    blocks?.circle(x,z,.23);
     const tube=(h,d,w,c)=>add("tube",x,base+h,z,w,d,w,c);
     tube(2.04,4.2,.135,iron);
     tube(.37,.84,.34,iron);
@@ -117,6 +121,7 @@ export function mobilier(scene,g,network,altitude,free,lamps) {
   }
   for(const [x,z] of [[73,-125],[77,-115]]){
     const h=altitude(x,z);
+    blocks?.circle(x,z,1.825);
     g.palm(x,h,z,1.17);
     add("tube",x,h+.17,z,3.65,.4,3.65,cream);
     add("tube",x,h+.36,z,3.45,.14,3.45,"#527935");
@@ -126,6 +131,7 @@ export function mobilier(scene,g,network,altitude,free,lamps) {
   // Terrasse et devanture dessinées le long du contour du bâtiment du Casino.
   const yaw=-Math.atan2(41.4,13.2), y=altitude(84,-134);
   const point=(a,b)=>[84.1+a*Math.cos(yaw)+b*Math.sin(yaw),-134.9-a*Math.sin(yaw)+b*Math.cos(yaw)];
+  blocks?.box(...point(10,.2),20,.5,yaw);
   function part(k,a,h,b,w,H,d,col,ang=yaw,tilt=0) {
     const [x,z]=point(a,b);
     add(k,x,y+h,z,w,H,d,col,ang,tilt);
@@ -160,6 +166,7 @@ export function mobilier(scene,g,network,altitude,free,lamps) {
   scene.add(enseigne);
   for(let i=0;i<5;i++){
     const a=1.6+i*3.88,b=4.2;
+    blocks?.box(...point(a,b),2.16,1.04,yaw);
     part("tube",a,1.39,b,.065,2.78,.065,gold);
     part("spire",a,2.67,b,3.56,.64,3.56,i%2?red:cream);
     part("tube",a,2.32,b,3.56,.13,3.56,i%2?red:cream);

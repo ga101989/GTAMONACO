@@ -15,7 +15,7 @@ export function chaussee(material, roads, crossings, finishes) {
     const box = new T.Box2();
     for (const [x,z] of p) box.expandByPoint(new T.Vector2(x,z));
     box.expandByScalar(w/2+2);
-    return {w,p,box};
+    return {w,p,box,path:null};
   });
   const tile = new T.Box2();
   const enabled = {value:0};
@@ -41,14 +41,20 @@ export function chaussee(material, roads, crossings, finishes) {
     ` + shader.fragmentShader.replace("#include <map_fragment>", `
       #include <map_fragment>
       vec2 local = (vMapUv-.5)*vec2(4096.,-2048.) - roadCenter;
-      if (showRoads > .5) {
-        vec4 street = texture2D(detailMap, .5+local*vec2(1.,-1.)/${size}.);
-        float weight = 1.-smoothstep(68.,92.,max(abs(local.x),abs(local.y)));
+      // Dérivées avant le branchement pour conserver les niveaux de mipmap
+      // au bord de la tuile. Au-delà de 92 m, le poids est déjà nul.
+      vec2 dx = dFdx(local), dy = dFdy(local);
+      float edge = max(abs(local.x),abs(local.y));
+      if (showRoads > .5 && edge < 92.) {
+        vec2 tileScale = vec2(1.,-1.)/${size}.;
+        vec4 street = textureGrad(detailMap, .5+local*tileScale, dx*tileScale, dy*tileScale);
+        float weight = 1.-smoothstep(68.,92.,edge);
         // Seuls les pixels de chaussée sombre reçoivent le grain de l’asphalte.
         float road = (1.-smoothstep(.10,.18,street.g))*street.a;
         vec2 uvRoad = (local + roadCenter)/6.;
-        float grain = texture2D(asphaltMap, uvRoad).g;
-        float asphaltBase = texture2D(asphaltMap, mat2(.4,.3,-.3,.4)*uvRoad).g;
+        mat2 turn = mat2(.4,.3,-.3,.4);
+        float grain = textureGrad(asphaltMap, uvRoad, dx/6., dy/6.).g;
+        float asphaltBase = textureGrad(asphaltMap, turn*uvRoad, turn*(dx/6.), turn*(dy/6.)).g;
         float relief = clamp((grain*.8+asphaltBase*.2-.352)*2.65,-.48,.65);
         street.rgb *= 1.+road*relief*(1.-smoothstep(24.,82.,length(local)));
         diffuseColor.rgb = mix(diffuseColor.rgb, street.rgb, street.a*weight);
@@ -57,7 +63,7 @@ export function chaussee(material, roads, crossings, finishes) {
         float warm = diffuseColor.r-diffuseColor.b;
         float paving = smoothstep(.31,.44,diffuseColor.r)*(1.-smoothstep(.76,.94,diffuseColor.r))
           *smoothstep(.028,.1,warm);
-        float slab = texture2D(stoneMap,(local+roadCenter)/4.3).g;
+        float slab = textureGrad(stoneMap,(local+roadCenter)/4.3,dx/4.3,dy/4.3).g;
         diffuseColor.rgb *= 1.+clamp((slab-.483)*2.65,-.42,.3)*paving*weight;
       }
     `);
@@ -74,15 +80,24 @@ export function chaussee(material, roads, crossings, finishes) {
     ctx.scale(pixels/size,pixels/size);
     ctx.translate(-tile.min.x,-tile.min.y);
     ctx.lineJoin = ctx.lineCap = "round";
-    function stroke(p,w,color) {
-      ctx.beginPath();
-      for (const [x,z] of p) ctx.lineTo(x,z);
+    // Réutiliser le tracé pour les six couches et les tuiles voisines.
+    function stroke(street,w,color) {
       ctx.lineWidth=w;
       ctx.strokeStyle=color;
-      ctx.stroke();
+      if(typeof Path2D==="undefined") {
+        ctx.beginPath();
+        for(const [x,z] of street.p) ctx.lineTo(x,z);
+        ctx.stroke();
+        return;
+      }
+      if(!street.path) {
+        street.path=new Path2D();
+        for(const [x,z] of street.p) street.path.lineTo(x,z);
+      }
+      ctx.stroke(street.path);
     }
     for (const [extra,col] of [[3.4,"#cabfb0"],[.56,"#f1e7d8"],[.21,"#262b31"],[0,"#414551"],[-.72,"#d4d1c5"],[-1.02,"#414551"]])
-      for (const {p,w} of nearby) stroke(p,w+extra,col);
+      for (const street of nearby) stroke(street,street.w+extra,col);
     // Dégager les jonctions pour effacer les extrémités rondes du liseré.
     for (const {p,w} of nearby)
       for (const [x,z] of [p[0],p.at(-1)]) {
@@ -93,8 +108,12 @@ export function chaussee(material, roads, crossings, finishes) {
       }
     // Usure de la bande de roulement et raccord au caniveau.
     for(const {p,w} of nearby){
+      const pad=w/2+2;
       for(let i=1;i<p.length;i++){
-        const [x,z]=p[i-1],[a,b]=p[i],d=Math.hypot(a-x,b-z);
+        const [x,z]=p[i-1],[a,b]=p[i];
+        if(Math.max(x,a)+pad<tile.min.x || Math.min(x,a)-pad>tile.max.x ||
+          Math.max(z,b)+pad<tile.min.y || Math.min(z,b)-pad>tile.max.y) continue;
+        const d=Math.hypot(a-x,b-z);
         if(d<1) continue;
         ctx.save();
         ctx.translate(x,z);
@@ -114,7 +133,7 @@ export function chaussee(material, roads, crossings, finishes) {
     }
     ctx.lineCap="butt";
     ctx.setLineDash([3.5,5]);
-    for (const {p,w} of nearby) if (w>6) stroke(p,.16,"#f5f2e7");
+    for (const street of nearby) if (street.w>6) stroke(street,.16,"#f5f2e7");
     ctx.setLineDash([]);
     for(const {x,z,w,angle} of crossings) {
       if(Math.abs(x-center.x)>102 || Math.abs(z-center.y)>102) continue;

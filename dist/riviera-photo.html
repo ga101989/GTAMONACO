@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riviera · Essai photo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fffbef;background:#081c28;font:15px/1.5 system-ui,sans-serif}
+[hidden]{display:none!important}#world{position:fixed;inset:0}
+#start{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;background:radial-gradient(ellipse at 70% 10%,#24596b,transparent 70%),#071825}
+form{width:min(92vw,460px);padding:30px 20px}h1{font:italic 600 66px Georgia;margin:5px 0 0;letter-spacing:-.05em}
+small{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#ffd69a}p{color:#d2e1e6}
+input,button,select{font:inherit;border:0;border-radius:5px;padding:12px}
+input,select{width:100%;margin:5px 0 15px;background:#ffffff12;color:white;border:1px solid #ffffff50}option{color:#123}
+button{color:#082232;background:#ffdea4;font-weight:650;cursor:pointer}button:disabled{opacity:.55}
+a{color:inherit}form a{margin-left:10px;font-size:13px}#error{color:#ffb39e}
+#hud{position:absolute;top:3%;left:3%;padding:12px 18px;background:#061925dc;border-radius:7px;max-width:94vw}
+#speed{font:bold italic 30px Georgia}#info{font-size:13px;color:#ffdda7}
+#help{position:absolute;right:3%;top:3%;background:#061925d9;padding:10px 14px;border-radius:6px;font-size:12px;text-align:right}
+@media(max-width:760px){#help{top:auto;bottom:15%;font-size:11px}form{padding:10px}}
+</style></head>
+<body>
+<div id="world"></div>
+<section id="start"><form autocomplete="off">
+<small>Monaco &nbsp; / &nbsp; Essai sans OSM</small>
+<h1>Riviera</h1>
+<p>Conduis la 911 GT3 RS dans le décor de Google Photorealistic 3D Tiles. Le détail disponible à Monaco dépend de la couverture Google.</p>
+<label for="place">Départ</label><select id="place"><option>Place du Casino</option><option>Épingle du Fairmont</option></select>
+<label for="token">Jeton public Cesium ion · 2275207</label>
+<input id="token" type="password" autocomplete="off" required placeholder="Accès en lecture à la ressource Google">
+<button type="submit">Prendre le volant</button><a href="./index.html">Retour au jeu</a>
+<p id="error" role="status"></p>
+<p>Essai de rendu en conduite libre, sans trafic ni collisions avec les bâtiments. Le chargement utilise ton quota ion.</p>
+</form></section>
+<section id="hud" hidden><small id="district"></small><div><span id="speed">0</span> km/h</div><div id="info" role="status"></div></section>
+<section id="help" hidden>ZQSD / WASD · Conduire　 Espace · Freiner<br>1 / 2 · Départ　 R · Replacer　 P · Pause　 <a href="./riviera-photo.html">Quitter</a><br>
+<a href="https://sketchfab.com/3d-models/porsche-gt3-rs-e738eae819c34d19a31dd066c45e0f3d" target="_blank" rel="noopener">911 GT3 RS adaptée · Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></section>
+<script src="riviera-photo.js"></script>
+</body></html>

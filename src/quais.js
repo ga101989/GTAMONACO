@@ -1,4 +1,5 @@
 import { MathUtils } from "three";
+import { nivelerCircuit } from "./relief.js";
 
 // Correction locale du relief synthétique. Le Rocher reste en surplomb,
 // tandis que les appontements et les virages de la Rascasse restent au port.
@@ -13,6 +14,7 @@ export function niveaux(data) {
     const fontvieille = (1 - ramp(x, -1090, -1048)) * ramp(z, 165, 215);
     heights[i] = MathUtils.lerp(heights[i], 1.65, Math.max(hercule, fontvieille));
   }
+  nivelerCircuit(heights, data.roads);
   return heights;
 }
 
@@ -20,7 +22,7 @@ export function niveaux(data) {
 const route = [17, 108, 1747, 831, 1171, 1170, 485, 83, 3284, 41, 1265];
 const white = "#f4f2e8", steel = "#a3afb4", blue = "#29549c";
 
-export function circuitPort(g, roads, altitude, block) {
+export function circuitPort(g, roads, altitude, block, obstacles) {
   // x local suit la voie, z local est perpendiculaire à celle-ci.
   function module(x, z, angle) {
     const c = Math.cos(angle), s = Math.sin(angle), y = altitude(x, z);
@@ -88,6 +90,7 @@ export function circuitPort(g, roads, altitude, block) {
       const y=altitude(px,pz);
       g.add("tube",px,y+.19,pz,3.8,.47,3.8,white);
       g.add("tube",px,y+.46,pz,3.55,.18,3.55,"#458050");
+      obstacles?.circle(px,pz,1.9);
       g.palm(px,y+.53,pz,1.17+.13*Math.cos(i));
     }
   }
@@ -119,6 +122,7 @@ export function circuitPort(g, roads, altitude, block) {
         if ([1747,1170,1171].includes(id)) {
           const side = id===1747 ? -1 : 1;
           const off = side*(width/2+1.05);
+          obstacles?.box(x+t*c-off*s,z+t*s+off*c,step+.1,.24,-a);
           for (const h of [.31,.62,.93,2.6])
             strip(t,off,step+.1,.12,h>2?.055:.24,h,steel);
           strip(t,off,.105,.15,2.75,1.28,"#59636a");

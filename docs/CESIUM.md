@@ -1,0 +1,9 @@
+# Bâtiments Cesium dans le jeu
+
+Avec `npm run dev`, ouvrir `/?cesium`. Créer un [jeton public ion](https://ion.cesium.com/tokens) limité à `assets:read`, à l’origine du jeu et à la ressource 96188 [Cesium OSM Buildings](https://cesium.com/platform/cesium-ion/content/cesium-osm-buildings/). Le saisir dans le jeu. Le formulaire accepte aussi l’identifiant d’un ensemble de bâtiments 3D Tiles géoréférencés sur Monaco hébergé dans ion. Éviter les maillages comprenant un sol qui masquerait la route.
+
+Pour isoler le rendu, ouvrir `/?cesium=seul` ou cocher **Bâtiments Cesium seuls**. Cette option masque tous les bâtiments locaux au départ et affiche les modèles ion avec leurs matériaux et altitudes d’origine, sans découpe sur les routes. Les bâtiments 96188 sont eux-mêmes issus d’OpenStreetMap et peuvent apparaître blancs. Les routes et collisions locales restent actives. Un bâtiment peut donc empiéter sur le tunnel ou sembler décalé. **C** alterne entre les deux couches.
+
+En mode mixte, les tuiles passent par CesiumJS et 3D Tiles Renderer dans la scène Three.js. Les volumes OSM ont des hauteurs parfois estimées. Les modèles texturés nécessitent une source qui fournit ces textures. Le jeu masque les façades locales selon les limites des objets visibles. Les collisions restent locales et des écarts sont possibles. **C** rétablit les modèles locaux et suspend les nouvelles demandes. Les téléchargements en cours peuvent se terminer.
+
+Le jeu limite les demandes aux tuiles dont le volume est à moins de 650 m de la caméra au niveau de la rue (distance augmentée en altitude, tuiles conservées dans toutes les directions à moins de 150 m) et à quatre téléchargements simultanés par origine. Les tuiles restent en mémoire pendant la session. Le relief facultatif requiert aussi la ressource 1 et ajoute 2 145 points échantillonnés avant le départ. Les tests utilisent une tuile GLB synthétique et un relief simulé.

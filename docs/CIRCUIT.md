@@ -22,4 +22,4 @@ Le code de Riviera génère les géométries, les damiers et les enseignes. Les 
 | 40 | 20 m, vers (81, −164) | Portique Monte-Carlo |
 | 41 et 1265 | Environs de l’épingle | Glissières, sections orange et blocs rouge et blanc |
 
-Les pieds des portiques et les glissières utilisent le masque du sol et l’index des routes carrossables. Un point occupé interrompt le décor pour garder les accès ouverts. Le damier et la grille suivent les hauteurs du terrain dans une seule géométrie. Les emplacements et les proportions restent approximatifs. Ces éléments décoratifs laissent inchangés la physique, le chronométrage et le circuit compact des missions.
+Les pieds des portiques et les glissières utilisent les emprises au sol et l’index des routes carrossables. Un point occupé interrompt le décor pour garder les accès ouverts. Le damier et la grille suivent les hauteurs du terrain dans une seule géométrie. Les emplacements et les proportions restent approximatifs. Les pieds des portiques et les glissières bloquent le passage en exploration. Les marquages restent décoratifs. Le circuit compact des missions garde son tracé et ses chronos.

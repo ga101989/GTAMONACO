@@ -1,6 +1,15 @@
 # Index du projet Riviera
 
+**Prochaine session** · [Façades complètes et rez-de-chaussée avec des sous-agents](docs/FACADES.md)
+
 **Entrée Codex** · [Note de reprise](docs/REPRISE.md) · [Instructions du dépôt](AGENTS.md) · [Installation](README.md) · [Références](references/) · [Données](docs/DONNEES.md) · [Validation](docs/TESTS.md)
+
+## Carte et collisions
+
+- [Essai sans OSM et sources 3D](docs/PHOTO.md) · [entrée](src/riviera-photo.js)
+
+- [Audit des ressources Cesium](docs/AUDIT-CESIUM.md) et [Mode Cesium](docs/CESIUM.md), [accueil](index.html) et [chargement](src/cesium.js)
+- [Découpe des façades](src/emprises.js), [obstacles](src/obstacles.js) et [profils routiers](src/relief.js)
 
 ## Ajouts de l’édition locale 3D
 

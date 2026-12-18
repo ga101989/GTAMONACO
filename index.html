@@ -39,7 +39,7 @@
         <strong>P / Échap</strong>
       </div>
       <div class="actions">
-        <button id="play" disabled>Chargement…</button><button id="garageButton" hidden>Garage · G</button><button id="fly" hidden>Survol 3D</button><a id="mode"></a>
+        <button id="play" disabled>Chargement…</button><a id="ion" href="?cesium" hidden>Jouer avec les bâtiments Cesium</a><button id="garageButton" hidden>Garage · G</button><button id="fly" hidden>Survol 3D</button><a id="mode"></a>
       </div>
       <aside>
         <a
@@ -47,7 +47,7 @@
           target="_blank"
           rel="noopener"
           >© OpenStreetMap contributors · ODbL</a
-        >　<a href="monaco.json" download>Données adaptées</a>
+        >　<a href="monaco.json" download>Carte</a> · <a href="immeubles.json" download>Immeubles</a> · <a href="fairmont.json" download>Fairmont</a> · <a href="./facades.html" target="_blank" rel="noopener">Photos des façades</a>
       </aside>
       <footer>43°44′ N &nbsp; 07°25′ E &nbsp; ───── &nbsp; CÔTE D’AZUR</footer>
     </section>
@@ -82,6 +82,25 @@
       <p id="legend"></p>
       <nav></nav>
     </dialog>
+    <dialog id="terrain">
+      <form autocomplete="off">
+        <header>Conduire à Monaco</header>
+        <p>Les bâtiments 3D se chargent autour de la voiture. La touche C permet de revenir aux façades locales.</p>
+        <a href="./riviera-photo.html">Essayer la version photo sans OSM ↗</a>
+        <label for="token">Jeton public Cesium ion</label>
+        <input id="token" type="password" required autocomplete="off" placeholder="Jeton avec accès aux bâtiments">
+        <small><a href="https://ion.cesium.com/tokens" target="_blank" rel="noopener noreferrer">Créer un jeton ↗</a> · assets:read · lecture seule</small>
+        <label for="assetId">Bâtiments 3D · Cesium OSM Buildings par défaut</label>
+        <input id="assetId" type="number" min="1" required value="96188">
+        <label><input id="isolated" type="checkbox"> Bâtiments Cesium seuls</label>
+        <small>Modèles bruts, sans façades locales. Les routes et collisions du jeu restent actives.</small>
+        <label><input id="useRelief" type="checkbox"> Ajouter World Terrain (ressource 1)</label>
+        <p id="ionStatus" role="status"></p>
+        <button type="submit">Prendre le volant</button>
+        <a href="./index.html">Jouer sans Cesium</a>
+      </form>
+    </dialog>
+    <div id="ionBar" hidden><span id="tileStatus"></span> · C · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><div id="terrainCredits"></div></div>
     <output hidden></output>
     <script type="module" src="/src/main.js"></script>
   </body>

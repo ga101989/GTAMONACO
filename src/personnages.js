@@ -214,15 +214,20 @@ export function axel(scene, world, id = 0) {
       const delta = Math.atan2(-dir.x, -dir.z) - root.rotation.y;
       root.rotation.y +=
         Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-16 * dt));
-      for (const axis of ["x", "z"]) {
-        const old = p[axis];
-        p[axis] += dir[axis] * speed * dt;
-        if (!world.clear(p.x, p.z, p.y)) {
-          const top = world.ledge(p.x, p.z);
-          if (id === 2 && hero.power > 0 && top && top - p.y <= 2.1) p.y = top;
-          else p[axis] = old;
+      const steps = Math.ceil(speed * dt / .25);
+      for (let i = 0; i < steps; i++) {
+        for (const axis of ["x", "z"]) {
+          if (!dir[axis]) continue;
+          const old = p[axis];
+          p[axis] += dir[axis] * speed * dt / steps;
+          if (world.occupied?.(p.x, p.z)) p[axis] = old;
+          else if (!world.clear(p.x, p.z, p.y)) {
+            const top = world.ledge(p.x, p.z);
+            if (id === 2 && hero.power > 0 && top > p.y && top - p.y <= 2.1 &&
+                world.clear(p.x, p.z, top)) p.y = top;
+            else p[axis] = old;
+          }
         }
-        if (world.occupied?.(p.x, p.z)) p[axis] = old;
       }
     }
     if (keys.has(" ") && grounded) {

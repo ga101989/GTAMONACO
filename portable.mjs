@@ -1,8 +1,18 @@
 import fs from "node:fs";
 import { build } from "esbuild";
+import buildings, {baseHotel} from "./src/emprises.js";
 const out = await build({
   entryPoints: ["src/main.js"],
   bundle: true,
+  // Fournir les contours prédécoupés sans embarquer l'outil de découpe.
+  plugins: [{
+    name: "emprises",
+    setup(builder) {
+      builder.onLoad({filter: /[\\/]emprises\.js$/}, () => ({
+        contents: `export default ${JSON.stringify(buildings)}; export const baseHotel=${JSON.stringify(baseHotel)};`, loader: "js",
+      }));
+    },
+  }],
   loader: { ".glb": "base64", ".jpg": "dataurl" },
   minify: true,
   write: false,
@@ -28,7 +38,24 @@ fs.writeFileSync(
       () =>
         "<!--" +
         fs.readFileSync("node_modules/three/LICENSE", "utf8") +
+        fs.readFileSync("node_modules/3d-tiles-renderer/LICENSE", "utf8") +
         fs.readFileSync("node_modules/meshoptimizer/LICENSE.md", "utf8") +
         "--></body>",
     ),
 );
+
+// Les anciens liens lancent désormais le mode jouable.
+fs.writeFileSync("dist/cesium.html", '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./index.html?cesium"><a href="./index.html?cesium">Jouer avec Cesium</a>');
+
+// Entrée indépendante, sans import de la carte locale ou de ses collisions.
+const photo = await build({
+  entryPoints:["src/riviera-photo.js"], bundle:true, minify:true, metafile:true,
+  outfile:"dist/riviera-photo.js", format:"iife",
+  footer:{js:"/*! "+fs.readFileSync("node_modules/three/LICENSE","utf8")+" */"},
+});
+if(Object.keys(photo.metafile.inputs).some(path=>path.startsWith("dist/") || path==="src/monaco.js"))
+  throw Error("La scène photo dépend de la carte locale.");
+fs.copyFileSync("riviera-photo.html","dist/riviera-photo.html");
+fs.copyFileSync("assets/voitures/gt3.glb","dist/gt3.glb");
+fs.copyFileSync("facades.html","dist/facades.html");
+fs.cpSync("assets/facades","dist/facades",{recursive:true});

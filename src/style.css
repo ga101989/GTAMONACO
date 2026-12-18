@@ -366,7 +366,7 @@ nav button:disabled {
 #play::after {
   content: none;
 }
-#mode {
+#mode, #ion {
   color: white;
   background: #0f3045b0;
   border-radius: 4px;
@@ -375,7 +375,7 @@ nav button:disabled {
   font-size: 15px;
   text-decoration: none;
 }
-#mode:hover {
+#mode:hover, #ion:hover {
   background: #173449;
 }
 aside {
@@ -502,3 +502,14 @@ aside a {
   .garageFoot {bottom:2%}
   #models {display:flex}
 }
+#terrain {width:min(440px,93vw);padding:26px;line-height:1.55}
+#terrain a {color:ivory}
+#terrain input {display:block;width:100%;margin:7px 0;padding:13px;border-radius:4px;border:0}
+#terrain button {margin-right:12px;padding:13px}
+#terrain button:disabled {opacity:.6}
+#terrain input[type=checkbox]{display:inline;width:auto}
+#ionBar a{color:white}
+#terrainCredits{display:inline-block;vertical-align:middle}
+#ionBar {position:absolute;bottom:0;left:0;background:#051e29cc;color:white;padding:2px 6px;font-size:11px}
+
+#terrain label,#terrain small{display:block}

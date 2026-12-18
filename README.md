@@ -1,13 +1,17 @@
 # Riviera — Monaco | Édition 3D
 
-Le jeu compilé s’ouvre dans [dist/index.html](dist/index.html). Dans le menu, **Survol 3D** lance une vue interactive du port Hercule. Le sélecteur permet de parcourir neuf vues, dont toute la ville. Ce mode demande WebGL 2.
+**[Version photo sans OSM](docs/PHOTO.md)** · Avec le serveur local, ouvrir [Riviera Photo](http://127.0.0.1:5173/riviera-photo.html). Essai de conduite en ligne avec la ressource ion 2275207.
+
+Dans **Jouer à Monaco**, la partie commence place du Casino, devant l’Hôtel de Paris. À pied, ouvrir la carte avec **M** et choisir **Fairmont** pour rejoindre son entrée. Les deux hôtels et [27 autres ensembles](docs/IMMEUBLES.md) sont disponibles hors ligne. [Jouer avec les bâtiments Cesium](docs/CESIUM.md) charge les tuiles 3D pendant la conduite. La touche C restaure les bâtiments locaux.
+
+Le jeu compilé s’ouvre dans [dist/index.html](dist/index.html). Dans le menu, **Survol 3D** lance une vue interactive du port Hercule. Le sélecteur permet de parcourir les vues, dont toute la ville. Ce mode demande WebGL 2.
 
 - **B** ouvre le survol depuis le jeu et permet de revenir au personnage, sans perdre sa position. La simulation reste en pause pendant le survol.
 - Glisser pour tourner, Maj + glisser pour déplacer le centre et molette pour zoomer. La graduation indique la distance horizontale approximative au centre de l’image.
 - **N** change l’heure. **À la verticale** replace la caméra au-dessus du sujet.
 - Ajouter `?survol` à l’adresse pour ouvrir directement le port.
 
-La carte repose sur les données © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) sous ODbL 1.0 et sur [six références 3D](references/). Les façades et les toits sont procéduraux. Le relief et les hauteurs sont approximatifs. Les installations du circuit, la végétation et les mouillages sont des interprétations décoratives. Aucune image Street View n’est intégrée. Les missions gardent leur carte compacte.
+La carte repose sur les données © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) sous ODbL 1.0 et sur [six références 3D](references/). Les bâtiments sont générés en 3D. En mode libre, des [photographies de Monaco](facades.html) habillent une partie des façades du Fairmont, de l’Hôtel de Paris et du Casino. Le relief et les hauteurs sont approximatifs. Les installations du circuit, la végétation et les mouillages sont approximatifs. Les glissières, les supports des portiques et les troncs font partie des obstacles. Aucune image Street View n’est intégrée. Les missions gardent leur carte compacte.
 
 Voir [la note de reprise](docs/REPRISE.md), [l’index technique](INDEX.md) et [les données](docs/DONNEES.md).
 
@@ -36,7 +40,7 @@ npm run build
 npm run dev
 ```
 
-Ouvre l’adresse affichée par Vite. La racine charge **Explorer Monaco**. Ajoute `?missions` à la fin de l’adresse pour accéder à la carte compacte. Le lien du menu change aussi de mode.
+Ouvre l’adresse affichée par Vite. La racine charge **Jouer à Monaco**. Ajoute `?missions` à la fin de l’adresse pour accéder à la carte compacte. Le lien du menu change aussi de mode.
 
 **Après une modification des sources, relance npm run build et recharge la page.** Le serveur de ce projet affiche le dossier dist. Le fichier dist/monaco.json est indispensable à la compilation. Conserve-le quand tu reconstruis le HTML.
 

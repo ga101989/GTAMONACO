@@ -1,4 +1,6 @@
+import { facadePhoto } from "./facades-photo.js";
 import * as T from "three";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 export const dark = { value: 0 },
   clock = { value: 0 };
 export function coast(scene, scale = 1) {
@@ -110,10 +112,19 @@ export function garden(scene) {
   ];
   const groups = new Map(),
     obj = new T.Object3D();
+  // Isoler les instances d'un monument de celles des rues voisines tout
+  // en conservant les mêmes primitives et les mêmes matériaux.
+  let parent = scene;
+  function group(target, build) {
+    const previous = parent;
+    parent = target;
+    try { build(target); }
+    finally { parent = previous; }
+  }
   function add(k, x, y, z, w, h, d, col, a = 0, tilt = 0, m = 0) {
-    const key =
-      k + "/" + m + "/" + Math.floor(x / 340) + "/" + Math.floor(z / 340);
-    if (!groups.has(key)) groups.set(key, { k, m, items: [] });
+    const sector = parent === scene ? Math.floor(x / 340) + "/" + Math.floor(z / 340) : parent.id;
+    const key = k + "/" + m + "/" + sector;
+    if (!groups.has(key)) groups.set(key, { k, m, parent, items: [] });
     obj.position.set(x, y, z);
     obj.scale.set(w, h, d);
     obj.rotation.set(0, a, tilt, "YXZ");
@@ -201,6 +212,12 @@ export function garden(scene) {
   }
   geo.cruiser = yachtGeometry(false);
   geo.flybridge = yachtGeometry(true);
+  // Ces matériaux ne lisent aucune texture. Sans les coutures UV, les
+  // instances partagent aussi les sommets de même normale et même couleur.
+  for (const k of ["bush", "tube", "spire", "ball", "cruiser", "flybridge"]) {
+    geo[k].deleteAttribute("uv");
+    geo[k] = mergeVertices(geo[k], 1e-7);
+  }
   materials.push(new T.MeshPhongMaterial({ vertexColors: true, shininess: 42 }));
   function yacht(x, z, s, a = 0) {
     const bridge = s > 1 || (s > 0.72 && Math.sin(x + z) > 0);
@@ -222,19 +239,23 @@ export function garden(scene) {
     }
   }
   function done() {
-    for (const { k, m, items } of groups.values()) {
+    for (const { k, m, parent, items } of groups.values()) {
       const mesh = new T.InstancedMesh(geo[k], materials[m], items.length);
       items.forEach(([mx, c], i) => {
         mesh.setMatrixAt(i, mx);
         mesh.setColorAt(i, c);
       });
       mesh.castShadow = mesh.receiveShadow = m === 0 || m === 3;
-      scene.add(mesh);
+      // Les transformations sont portées par les matrices d'instances.
+      mesh.matrixAutoUpdate = false;
+      parent.add(mesh);
     }
+    groups.clear();
   }
-  return { add, palm, yacht, done };
+  return { add, palm, yacht, group, done };
 }
-export function casino(scene, g, X, Y, Z, a = 0, s = 1, terrace = false) {
+export function casino(scene, g, X, Y, Z, a = 0, s = 1, terrace = false, texture) {
+  const photo=texture && facadePhoto(scene,texture,850*1800/1590,850*1470/1590,"Façade · Casino");
   const C = "#fff2d6",
     stone = "#edc89e",
     gold = "#c3904b",
@@ -270,11 +291,15 @@ export function casino(scene, g, X, Y, Z, a = 0, s = 1, terrace = false) {
       );
     b(x, y, z + 0.23, w + 0.63, 0.21, 0.65, C);
   }
+  function front(x,y,z,w,h,rect) {
+    photo.pan(tx(x,z),Y+y*s,tz(x,z),a,w*s,h*s,rect);
+  }
   b(0, 5, -8, 51, 18, 16, stone);
   for (let y of [0.5, 6.8, 12, 13, 13.8]) b(0, y, 0, 52, 0.35, 0.9, C);
   for (let i = -6; i <= 6; i++) {
     arch(i * 3.85, 0.45, 0.32, 2.4, 5.6);
-    arch(i * 3.85, 7.14, 0.29, 2.05, 4.2);
+    if(photo) front(i*3.85,6.9,.05,3.85,5,[226,309,365,550]);
+    else arch(i * 3.85, 7.14, 0.29, 2.05, 4.2);
     pillar(i * 3.85 + 1.91, 0.54, 12);
     for (let j = 0; j < 6; j++)
       b(i * 3.85 + j * 0.61 - 1.6, 12.49, 0.38, 0.16, 0.95, 0.18, C);
@@ -285,8 +310,13 @@ export function casino(scene, g, X, Y, Z, a = 0, s = 1, terrace = false) {
     for (let y of [1, 6.7, 12, h - 1, h]) b(x, y, 1.32, 6.55, 0.37, 5.2, C);
     for (let dx of [-2.4, 2.4]) pillar(x + dx, 3.8, h);
     arch(x, 1, 3.72, 2.75, 5.15);
-    arch(x, 7.17, 3.7, 2.65, 4.33);
-    if (h > 16) arch(x, 12.65, 3.72, 2.64, 4);
+    if(photo) {
+      front(x,6.8,3.69,5.78,5.16,x<0?[53,305,220,550]:[710,305,876,550]);
+      front(x,12.05,3.69,5.78,h-12.05,[59,84,231,300]);
+    } else {
+      arch(x, 7.17, 3.7, 2.65, 4.33);
+      if (h > 16) arch(x, 12.65, 3.72, 2.64, 4);
+    }
     o(x, h + 0.5, 1.25, 6.53, 7.6, 5.54, roof);
     for (let j = 0; j < 12; j++) {
       const t = (j * Math.PI) / 6;
@@ -308,14 +338,20 @@ export function casino(scene, g, X, Y, Z, a = 0, s = 1, terrace = false) {
   b(0, 6.9, 1, 12.8, 13.8, 3.9, stone);
   for (const x of [-3.88, 0, 3.88]) {
     arch(x, 0.24, 3.14, 3, 5.82);
-    arch(x, 7, 3.14, 2.67, 4.6);
+    if(!photo) arch(x, 7, 3.14, 2.67, 4.6);
+  }
+  if(photo){
+    front(0,6.1,3.01,11.65,5.94,[227,305,702,552]);
+    front(0,12.34,3.66,10.36,1.28,[230,249,695,305]);
+    photo.disc(tx(0,4.03),Y+14.4*s,tz(0,4.03),a,1.9*s,470,192,54);
+    photo.finish();
   }
   for (const x of [-5.8, -1.92, 1.92, 5.8]) pillar(x, 3.7, 12.3);
   b(0, 12.1, 3, 12.5, 0.51, 2, C);
   o(0, 13.3, 2.45, 12, 7, 2.35, C);
   o(0, 14.4, 3.36, 3.98, 3.98, 0.83, gold);
   o(0, 14.4, 3.68, 3.43, 3.43, 0.44, C);
-  for (let j = 0; j < 12; j++)
+  if(!photo) for (let j = 0; j < 12; j++)
     o(
       1.47 * Math.sin((j * Math.PI) / 6),
       14.4 + 1.47 * Math.cos((j * Math.PI) / 6),
@@ -325,8 +361,8 @@ export function casino(scene, g, X, Y, Z, a = 0, s = 1, terrace = false) {
       0.06,
       ink,
     );
-  b(0, 15, 3.94, 0.09, 1.2, 0.09, ink);
-  b(0.48, 14.4, 3.94, 1, 0.1, 0.1, ink);
+  if(!photo) b(0, 15, 3.94, 0.09, 1.2, 0.09, ink);
+  if(!photo) b(0.48, 14.4, 3.94, 1, 0.1, 0.1, ink);
   o(0, 14, -4, 12, 9.5, 10, roof);
   b(0, 5.32, 5.2, 12.8, 0.34, 4.8, roof);
   b(0, 5.1, 7.61, 12.83, 0.21, 0.16, gold);

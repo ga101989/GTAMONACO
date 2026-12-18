@@ -1,6 +1,6 @@
 import * as T from "three";
 import { height } from "./monde.js";
-import { vehicle, pose, dist, delta, valid } from "./vehicules.js";
+import { vehicle, pose, dist, delta, valid, advance } from "./vehicules.js";
 export function police(scene, city, notify) {
   const units = [];
   let spawn = 0,
@@ -75,24 +75,15 @@ export function police(scene, city, notify) {
       const turn = delta(
         Math.atan2(v.p.x - v.last.x, v.p.z - v.last.z) - v.yaw,
       );
-      v.yaw += T.MathUtils.clamp(turn, -dt * 2.6, dt * 2.6);
+      const yaw = v.yaw + T.MathUtils.clamp(turn, -dt * 2.6, dt * 2.6);
       const stop = h.car ? 4.3 : 2.7;
       const speed = Math.min(
         10 + h.stars * 4.4,
         Math.max(0, dist(v.p, v.last) - stop) * (1.3 + h.stars * 0.24),
       );
       const ds = speed * dt * Math.max(0, Math.cos(turn));
-      const x = v.p.x,
-        z = v.p.z;
-      v.p.x -= ds * Math.sin(v.yaw);
-      v.p.z -= ds * Math.cos(v.yaw);
-      if (
-        !valid(v, city) ||
-        units.some((o) => o !== v && dist(v.p, o.p) < 3.6)
-      ) {
-        v.p.x = x;
-        v.p.z = z;
-      }
+      advance(v, city, units, v.p.x - ds * Math.sin(yaw),
+        v.p.z - ds * Math.cos(yaw), yaw);
       pose(v);
       if (!v.lamp) {
         v.lamp = new T.Mesh(

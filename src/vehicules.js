@@ -3,7 +3,8 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { height } from "./monde.js";
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-export const delta = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+import { delta, mouvement } from "./conduite.js";
+export { delta };
 const material = new T.MeshPhongMaterial({
   vertexColors: true,
   specular: 0x555962,
@@ -102,69 +103,83 @@ export function pose(v) {
     "YXZ",
   );
 }
-export function touches(v, x, z, r) {
+// Dans le repère du véhicule, r est la demi-largeur et half + r la
+// demi-longueur. Les modèles du garage conservent leurs dimensions propres.
+export function touches(v, x, z, r = 0) {
   if (v.off) return false;
   const dx = x - v.p.x,
     dz = z - v.p.z,
-    s = Math.sin(v.yaw),
-    c = Math.cos(v.yaw);
-  return (
-    Math.hypot(
-      dx * c - dz * s,
-      Math.max(0, Math.abs(dx * s + dz * c) - v.half),
-    ) <
-    r + v.r
-  );
+    limit = v.half + 2 * v.r + r;
+  if (Math.abs(dx) > limit || Math.abs(dz) > limit) return false;
+  const s = Math.sin(v.yaw), c = Math.cos(v.yaw),
+    u = Math.max(0, Math.abs(dx * c - dz * s) - v.r),
+    w = Math.max(0, Math.abs(dx * s + dz * c) - v.half - v.r);
+  return u * u + w * w <= r * r;
+}
+
+// Test des quatre axes séparateurs des deux carrosseries orientées.
+export function overlap(a, b) {
+  if (a === b || a.off || b.off) return false;
+  const x = b.p.x - a.p.x, z = b.p.z - a.p.z,
+    l = a.half + a.r, m = b.half + b.r,
+    limit = l + m + a.r + b.r;
+  if (Math.abs(x) > limit || Math.abs(z) > limit) return false;
+  const sa = Math.sin(a.yaw), ca = Math.cos(a.yaw),
+    sb = Math.sin(b.yaw), cb = Math.cos(b.yaw),
+    c = Math.abs(ca * cb + sa * sb), s = Math.abs(sa * cb - ca * sb);
+  return Math.abs(x * ca - z * sa) < a.r + c * b.r + s * m &&
+    Math.abs(x * sa + z * ca) < l + s * b.r + c * m &&
+    Math.abs(x * cb - z * sb) < b.r + c * a.r + s * l &&
+    Math.abs(x * sb + z * cb) < m + s * a.r + c * l;
 }
 export function valid(v, city, others = []) {
-  const { x, z } = v.p;
-  for (const i of [0, -1, 1]) {
-    const a = x - i * Math.sin(v.yaw) * v.half,
-      b = z - i * Math.cos(v.yaw) * v.half;
-    if (
-      !city.clear(a, b, height(a, b), v.r) ||
-      others.some((o) => o !== v && touches(o, a, b, v.r))
-    )
-      return false;
+  const { x, z } = v.p, s = Math.sin(v.yaw), c = Math.cos(v.yaw);
+  if (!city.real && z > 127 && x > -266 && x < -88) return false;
+  if (others.some((o) => overlap(v, o)) || city.blocked?.(v)) return false;
+  // Trois rangées de disques couvrent le plancher et les coins. Une seule
+  // rangée centrale laissait passer les angles et les poteaux entre les roues.
+  const r = v.r * .42, side = v.r - r, end = v.half + side;
+  const n = Math.ceil(2 * end / (1.4 * r));
+  for (let i = 0; i <= n; i++) {
+    const d = end * (2 * i / n - 1);
+    for (let j = -1; j <= 1; j++) {
+      const a = x + d * s + j * side * c, b = z + d * c - j * side * s;
+      if (!city.clear(a, b, height(a, b), r)) return false;
+    }
   }
-  return city.real || !(z > 127 && x > -266 && x < -88);
+  return true;
 }
 export function drive(v, dt, keys, city, others, impact) {
-  const throttle =
-    Number(keys.has("z") || keys.has("w")) - Number(keys.has("s"));
-  const turn = Number(keys.has("a") || keys.has("q")) - Number(keys.has("d"));
-  const brake = keys.has(" "),
-    top = [30, 52, 24][v.type],
-    bike = v.type === 2;
-  const speed = Math.abs(v.speed);
-  const acceleration = throttle * v.speed < 0 ? 23 : [10, 17, 9][v.type];
-  v.speed += throttle * dt * acceleration;
-  v.speed =
-    Math.sign(v.speed) *
-    Math.max(0, Math.abs(v.speed) - dt * (brake ? 20 : throttle ? 0.45 : 2.9));
-  v.speed = T.MathUtils.clamp(v.speed, -10, top);
-  v.steer += (turn - v.steer) * (1 - Math.exp(-dt * (turn ? 8 : 13)));
-  const old = v.yaw;
-  v.yaw +=
-    (v.steer *
-      dt *
-      Math.sign(v.speed) *
-      Math.min(1, speed / 4) *
-      (bike ? 2.45 : 2.02) *
-      (brake ? 1.55 : 1)) /
-    (1 + speed * 0.029);
-  v.heading +=
-    delta(v.yaw - v.heading) * (1 - Math.exp(-dt * (brake ? 3 : 14)));
-  const dx = -Math.sin(v.heading) * v.speed * dt,
-    dz = -Math.cos(v.heading) * v.speed * dt;
-  v.p.x += dx;
-  v.p.z += dz;
-  if (!valid(v, city, others)) {
-    v.p.x -= dx;
-    v.p.z -= dz;
-    v.yaw = v.heading = old;
+  const {dx,dz,yaw,speed}=mouvement(v,dt,keys);
+  if (!advance(v, city, others, v.p.x + dx, v.p.z + dz, yaw)) {
+    v.heading = v.yaw;
     if (speed > 6) impact(speed);
     v.speed *= -0.19;
   }
   pose(v);
+}
+
+// Limiter aussi le déplacement du coin extérieur pendant un braquage.
+// En cas d'impact on reste sur la dernière pose entièrement libre.
+export function advance(v, city, others, x, z, yaw) {
+  const from = v.yaw, x0 = v.p.x, z0 = v.p.z, dx = x - x0, dz = z - z0,
+    turn = delta(yaw - from),
+    distance = Math.hypot(dx, dz) + Math.abs(turn) * (v.half + 2 * v.r),
+    steps = Math.max(1, Math.ceil(distance / .25));
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    v.p.x = x0 + t * dx;
+    v.p.z = z0 + t * dz;
+    v.yaw = from + t * turn;
+    if (!valid(v, city, others)) {
+      // Le trafic suit une abscisse sur une courbe. En cas d'attente, la
+      // conserver évite de reculer au redémarrage après un pas partiel.
+      const last = v.ai ? 0 : (i - 1) / steps;
+      v.p.x = x0 + last * dx;
+      v.p.z = z0 + last * dz;
+      v.yaw = from + last * turn;
+      return false;
+    }
+  }
+  return true;
 }

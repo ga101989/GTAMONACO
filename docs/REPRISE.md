@@ -1,12 +1,14 @@
 # Reprendre Riviera — Monaco
 
+**Prochaine session** · [Façades complètes et rez-de-chaussée avec des sous-agents](FACADES.md)
+
 Depuis la racine du dépôt, exécuter `npm ci`, `npm test`, `npm run build` puis `npm run dev`. Ouvrir l’URL affichée avec `?survol` pour voir les quais ou `?missions` pour la campagne. Une nouvelle compilation est nécessaire après chaque modification.
 
 ## Population, circuit et revêtements
 
 - [PNJ](PNJ.md) décrit le fichier optimisé, les 23 modèles, la marche et les tests. Les sources individuelles restent facultatives pour reconstruire le jeu.
 - [Circuit](CIRCUIT.md) indique les voies OSM utilisées pour les deux portiques, le damier, les 14 places et les glissières. Les cartes des jeux de référence restent hors du dépôt.
-- [Données](DONNEES.md) précise la provenance des deux revêtements CC0 et le fonctionnement du lien Street View depuis le survol. Cesium reste une piste pour un affichage connecté.
+- [Données](DONNEES.md) précise la provenance des deux revêtements CC0 et le fonctionnement du lien Street View depuis le survol.
 - Contrôler le départ à pied au Casino puis en voiture, les deux modes, la vue de départ et les glissières du Fairmont. Le test Node ne compile pas les shaders WebGL.
 
 ## Garage et modèles des joueurs
@@ -16,22 +18,28 @@ Les quatre [GLB optimisés et leurs crédits](../assets/voitures/README.md) suff
 - [parc.js](../src/parc.js) définit les longueurs de jeu, les catégories de conduite et la vérification de la place disponible avant l’échange. Les performances sont celles des catégories arcade. Les choix restent en mémoire pendant la partie.
 - [garage.js](../src/garage.js) utilise une scène de présentation, puis clone les modèles à moins de 55 m de la caméra. Au loin, la carrosserie procédurale prend le relais. Les moyeux sont nommés Roue1 à Roue4. L’avant est orienté vers −Z.
 - En exploration, Axel commence avec la GT3 RS, Alexander avec la 930 et Akira avec la Golf. Le garage permet de choisir les quatre modèles. Akira garde son scooter au départ des missions.
-- [rues.js](../src/rues.js) détermine les dégagements aux carrefours et place le mobilier 3D. [chaussee.js](../src/chaussee.js) dessine les marquages sur la tuile locale. Les passages piétons et la terrasse sont décoratifs. Revoir la terrasse et les palmiers si les contours près du Casino changent.
+- [rues.js](../src/rues.js) place le mobilier et réserve les dégagements aux carrefours. Les passages piétons restent décoratifs. Revoir les obstacles de la terrasse et des palmiers si les contours près du Casino changent.
 - [garage-test.mjs](../garage-test.mjs) décode chaque GLB, vérifie les dimensions, les roues, les crédits, les échanges, la conduite et les carrefours. Dans le navigateur, contrôler aussi le sens des voitures depuis la caméra de poursuite, les ombres et la console WebGL.
 
 ## État de la carte
 
-Le mode libre couvre l’extrait OSM de Monaco. Une unité horizontale correspond approximativement à un mètre. Les coordonnées sont détaillées dans [DONNEES.md](DONNEES.md). Le relief de la grille reste synthétique. Les fonctions de rendu et de conduite lisent la même correction locale des deux ports dans [quais.js](../src/quais.js). La base géographique livrée dans dist reste inchangée.
+En mode libre, une unité horizontale correspond approximativement à un mètre. Les coordonnées sont détaillées dans [DONNEES.md](DONNEES.md). Sur la grille locale de 8 m, [quais.js](../src/quais.js) ajuste les deux ports et [relief.js](../src/relief.js) raccorde les profils du circuit au relief environnant, notamment à l’épingle du Fairmont et dans le tunnel. Le rendu et la conduite utilisent les mêmes hauteurs. Ces corrections de jeu conservent les données source de `dist/monaco.json`.
 
 Les [six références visuelles](../references/) montrent une maquette stylisée. Le plan du port sert de référence pour les alignements, les trois vues des quais pour les yachts et les gradins, la vue en hauteur pour les terrasses et la planche d’objets pour les familles d’immeubles. Ces images ne sont pas géoréférencées. Ces six références ne sont pas utilisées comme textures. Seul un clic sur le lien du survol ouvre Google Maps.
 
-Les 1 423 emprises partagent quatre familles de façades. Les proportions, couleurs et balcons varient. Les deux marinas utilisent huit pontons et deux familles de yachts. Les 280 bateaux comprennent 21 unités au large. Le long du circuit, sept tribunes, dix garages et une piscine sont intégrés au masque d’obstacles. Les vibreurs et le mobilier restent décoratifs.
+Les bâtiments partagent quatre familles de façades. Les deux marinas utilisent huit pontons et deux familles de yachts. Les 280 bateaux comprennent 21 unités au large.
+
+## Collisions et performances
+
+- En exploration, [emprises.js](../src/emprises.js) découpe les bâtiments le long des voies à la compilation. Les façades, le plan et les collisions utilisent les mêmes contours. [obstacles.js](../src/obstacles.js) indexe les obstacles par cellules de 16 m, indépendamment du Canvas. La fonction `city.clear` tient compte du littoral, du bâti, des glissières et du mobilier. Le plafond du tunnel possède sa propre plage de hauteurs.
+- Sur les deux cartes, [vehicules.js](../src/vehicules.js) teste les contacts entre véhicules avec des rectangles orientés et les obstacles fixes avec trois rangées de disques. Les déplacements à pied et en véhicule sont subdivisés en pas de 25 cm maximum. [jeu.js](../src/jeu.js) contrôle aussi les autres héros, les patrouilles et le passage entre le joueur et le véhicule lors d’une entrée ou d’une sortie. Les passants conservent leur logique d’évitement.
+- [chaussee.js](../src/chaussee.js) réutilise les tracés de routes et limite le dessin aux environs de la caméra. [riviera.js](../src/riviera.js) mutualise les sommets de plusieurs décors. [pnj.js](../src/pnj.js) détache les squelettes hors de vue ou à plus de 54 m de la caméra et les garde en cache.
 
 ## Points à contrôler lors de la prochaine passe
 
 1. Vérifier les pentes et les niveaux superposés à hauteur de voiture, surtout près du tunnel et du Rocher. La grille ne modélise qu’un niveau par position.
 2. Comparer les bâtiments remarquables à des références localisées avant de remplacer les façades générées. Vérifier les ouvertures de rue et les balcons proches des voies.
-3. Après un changement des données, contrôler les points d’ancrage dans [ports.js](../src/ports.js) et les indices de voies dans [quais.js](../src/quais.js). Les tests automatiques emploient un canvas simulé. Contrôler aussi les collisions en jeu.
+3. Après un changement des données, contrôler les points d’ancrage dans [ports.js](../src/ports.js) et les indices de voies dans [quais.js](../src/quais.js) et [relief.js](../src/relief.js). Contrôler aussi les collisions en jeu.
 4. Mesurer les performances dans un trajet dense et en survol sur le matériel cible avec F3. Une mesure ponctuelle ne garantit pas 60 images par seconde sur tout le trajet.
 5. Conserver les missions sur leur carte compacte tant que les trajets et chronos n’ont pas été recalés.
 

@@ -129,8 +129,9 @@ export function localTraffic(scene, cars, roads, city) {
       const p = a.curve.getPoint(t),
         n = a.curve.getPoint(T.MathUtils.clamp(t + a.sign * 0.008, 0, 1));
       const yaw = Math.atan2(p.x - n.x, p.y - n.y);
-      const x = p.x - 1.72 * Math.cos(yaw),
-        z = p.y + 1.72 * Math.sin(yaw);
+      // Le véhicule avance vers -Z dans son repère : son côté droit est +X.
+      const x = p.x + 1.72 * Math.cos(yaw),
+        z = p.y - 1.72 * Math.sin(yaw);
       if (Math.hypot(x - h.p.x, z - h.p.z) > 168) {
         a.t = t;
         v.off = true;

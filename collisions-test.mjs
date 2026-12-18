@@ -75,4 +75,19 @@ assert.equal(cars[0].speed, 0);
 lane.clear = empty.clear;
 for (let i = 0; i < 45; i++) tick(1 / 30, hero);
 assert(cars[0].p.x < 62, "Reprise du trafic");
+// Sur cet axe est-ouest, un véhicule vers l'ouest roule au nord,
+// puis vers le sud au retour. Vérifier les deux sens en situation réelle.
+assert(Math.sin(cars[0].yaw) > .99 && cars[0].p.z < -1.7,
+  "Circulation vers l’ouest sur la voie de droite");
+let returned = false;
+for (let i = 0; i < 400; i++) {
+  tick(1 / 30, hero);
+  if (!cars[0].off && Math.sin(cars[0].yaw) < -.99 && cars[0].p.x > 5) {
+    assert(cars[0].p.z > 1.7, "Circulation vers l’est sur la voie de droite");
+    returned = true;
+    break;
+  }
+}
+assert(returned, "Retour sur la voie opposée");
+
 console.log("Coins, trajectoires, obstacles, accès aux véhicules et patrouilles vérifiés.");

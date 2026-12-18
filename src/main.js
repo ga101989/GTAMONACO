@@ -2,6 +2,7 @@ import paris from "../assets/facades/paris.jpg";
 import fairmont from "../assets/facades/fairmont.jpg";
 import casino from "../assets/facades/casino.jpg";
 import { animateCrowd } from "./pnj.js";
+import { loadAvatars } from "./avatars.js";
 import stone from "../assets/rue/pavement_01_diff_1k.jpg";
 import asphalt from "../assets/rue/asphalt_02_diff_1k.jpg";
 import { garage } from "./garage.js";
@@ -100,6 +101,7 @@ const city = real ? monaco(scene, photos ? {
 const buildings = ion && gl ? buildingsIon({...ion,scene,camera,city,altitude,
   status:text=>{el("tileStatus").textContent=text;}
 }) : null;
+if (gl) loadAvatars(run.heroes);
 let player = run.h,
   p = player.p,
   flight = null,

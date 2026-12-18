@@ -24,8 +24,16 @@ if (Object.keys(out.metafile.inputs).some(path =>
   path.startsWith("avatars.local/") || /^src\/(portrait|galerie|lunettes)\.js$/.test(path)))
   throw Error("Le jeu ne doit pas importer la galerie des personnages.");
 const [js, css] = out.outputFiles;
+// Modèles des trois joueurs, intégrés au jeu et à la galerie quand ils existent.
+const avatars = ["Axel", "Alexander", "Akira"].map((name, i) => {
+  const file = "avatars.local/" + name + ".glb";
+  if (!fs.existsSync(file)) return "";
+  const data = fs.readFileSync(file).toString("base64");
+  return '<script type="application/octet-stream" id="avatar' + i + '">' + data + '</script>';
+}).join("");
 const html = fs
     .readFileSync("index.html", "utf8")
+    .replace("<body>", () => "<body>" + avatars)
     .replace(
       /<script type="module".*?<\/script>/,
       () =>
@@ -65,12 +73,6 @@ fs.cpSync("assets/facades","dist/facades",{recursive:true});
 try {
   // Le fichier suivi par Git reste indépendant des données personnelles.
   const local = "dist/axel.html";
-  const avatars = ["Axel", "Alexander", "Akira"].map((name, i) => {
-    const file = "avatars.local/" + name + ".glb";
-    if (!fs.existsSync(file)) return "";
-    const data = fs.readFileSync(file).toString("base64");
-    return '<script type="application/octet-stream" id="avatar' + i + '">' + data + '</script>';
-  }).join("");
   if (avatars) {
     const gallery = await build({
       entryPoints: ["src/galerie.js"], bundle:true, write:false, minify:true, format:"iife",

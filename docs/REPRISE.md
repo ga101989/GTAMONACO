@@ -6,7 +6,7 @@ Depuis la racine du dépôt, exécuter `npm ci`, `npm test`, `npm run build` pui
 
 ## Galerie locale et joueurs séparés
 
-Le jeu utilise toujours les personnages d’origine et les animations de [demarche.js](../src/demarche.js). Les joueurs n’importent aucun modèle de la galerie. La compilation vérifie cette séparation.
+Quand `avatars.local/` contient Axel.glb, Alexander.glb ou Akira.glb, [portable.mjs](../portable.mjs) les intègre aussi à `dist/index.html`. [avatars.js](../src/avatars.js) remplace alors chaque joueur procédural par son GLB via `installAvatar` ([personnages.js](../src/personnages.js)), avec les animations de [demarche.js](../src/demarche.js). Sans GLB, les personnages d’origine restent affichés. Attention : `dist/index.html`, versionné, contient alors les visages.
 
 [portable.mjs](../portable.mjs) génère le jeu dans `dist/index.html`. Il construit aussi la galerie séparée `dist/axel.html` à partir des trois modèles versionnés dans [avatars.local](../avatars.local/). Chaque GLB contient ses textures de visage et de vêtements. Les photos sources, le générateur local, les sauvegardes et la page générée de la galerie restent hors Git. Sans les GLB, le jeu fonctionne et le bouton de la galerie reste masqué après compilation.
 

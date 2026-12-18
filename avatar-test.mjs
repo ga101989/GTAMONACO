@@ -48,7 +48,7 @@ const joints = ["CuisseD", "CuisseG", "JambeD", "JambeG", "BrasD", "BrasG", "Ava
 
 for (const id of [0,1,2]) {
   const hero = axel(new T.Scene(), city, id);
-  assert.equal(hero.installAvatar, undefined);
+  assert.equal(typeof hero.installAvatar, "function");
   const file = "avatars.local/" + hero.name + ".glb";
   const model = new T.Group();
   function add(name, parent) {
@@ -82,6 +82,19 @@ for (const id of [0,1,2]) {
       assert.equal(model.getObjectByName("Jambe"+s).parent.name, "Cuisse"+s);
       assert.equal(model.getObjectByName("AvantBras"+s).parent.name, "Bras"+s);
     }
+    // Installer le squelette du GLB sur un joueur et vérifier qu'il s'anime.
+    const player = axel(new T.Scene(), city, id);
+    player.installAvatar(model);
+    assert.equal(player.root.children[0], model);
+    const start = model.getObjectByName("CuisseD").rotation.x;
+    let moved = false;
+    for (let frame=0; frame<30; frame++) {
+      player.move(1/60, new Set(["z","shift"]), 0);
+      if (Math.abs(model.getObjectByName("CuisseD").rotation.x - start) > .3) moved = true;
+    }
+    assert(moved, "Les jambes du GLB doivent suivre la course");
+    player.ride(true);
+    assert.equal(model.getObjectByName("CuisseD").rotation.x, 1.19);
     console.log("GLB local vérifié pour", hero.name);
   }
   const pos = hero.p.clone();

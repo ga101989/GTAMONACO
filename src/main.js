@@ -389,9 +389,9 @@ addEventListener("keydown", (e) => {
     muted = !muted;
     run.notify(muted ? "Son coupé" : "Son activé");
   }
-  if (k === "e" || k === "f" || k === "r" || k === "x") {
+  if (k === "e" || k === "f" || k === "r" || k === "x" || k === "t") {
     run.action(k);
-    if (k === "e" && player.car) {
+    if ((k === "e" || k === "t") && player.car) {
       yaw = player.car.yaw;
       pitch = 0.25;
       manual = 0;

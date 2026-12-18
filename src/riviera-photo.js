@@ -74,7 +74,8 @@ function run(C,viewer,car,tiles) {
     if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
     const k=e.key.toLowerCase();
     if(k===" ")e.preventDefault();
-    if(k==="1"||k==="2"||k==="r") reset(k==="r"?index:Number(k)-1);
+    if(k==="t"||k==="r") reset(index);
+    else if(k==="1"||k==="2") reset(Number(k)-1);
     else if(k==="p") {paused=!paused;keys.clear();}
     else if(!paused) keys.add(k);
   });

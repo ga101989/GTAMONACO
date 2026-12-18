@@ -181,7 +181,7 @@ export function ui(chart, game, travel) {
     el("tip").textContent =
       game.message ||
       (player.car
-        ? "E · Descendre　 Espace · Frein à main"
+        ? "E · Descendre　 Espace · Frein à main　 T · Replacer"
         : v
           ? "E · " +
             (v.owner === player.id ? "Conduire" : "Voler") +

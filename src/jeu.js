@@ -1,11 +1,11 @@
 import { equip } from "./parc.js";
 import { real, spots } from "./monaco.js";
 import { axel } from "./personnages.js";
-import { vehicle, drive, dist, touches, overlap, names } from "./vehicules.js";
+import { vehicle, drive, dist, touches, overlap, valid, pose, names } from "./vehicules.js";
 import { traffic, localTraffic } from "./ia.js";
 import { missions } from "./missions.js";
 import { police } from "./police.js";
-import { height } from "./monde.js";
+import { height, roads } from "./monde.js";
 export function game(scene, city) {
   const heroes = [0, 1, 2].map((i) => axel(scene, city, i));
   const cars = [],
@@ -169,6 +169,49 @@ export function game(scene, city) {
     h.power = [0, 7, 12][h.id];
     notify(h.skill + " · " + ["−1 étoile", "7 secondes", "12 secondes"][h.id]);
   }
+  function recover(h) {
+    const car = h.car;
+    if (!car) return;
+    const paths = real ? city.roads.filter(([width]) => width >= 6).map(([,path]) => path) : roads;
+    const candidates = [];
+    for (const path of paths) {
+      for (let i = 1; i < path.length; i++) {
+        const [ax, az] = path[i-1], [bx, bz] = path[i];
+        const dx = bx-ax, dz = bz-az, length = Math.hypot(dx,dz);
+        if (!length) continue;
+        let yaw = Math.atan2(-dx,-dz);
+        if (Math.cos(yaw-car.yaw) < 0) yaw += Math.PI;
+        const count = Math.ceil(length/5);
+        for (let j = 0; j < count; j++) {
+          const t = (j+.5)/count, x = ax+t*dx, z = az+t*dz;
+          const distance = Math.hypot(x-car.p.x,z-car.p.z);
+          if (distance >= 4) candidates.push({x,z,yaw,distance});
+        }
+      }
+    }
+    candidates.sort((a,b) => a.distance-b.distance);
+    const others = cars.filter(other => other !== car);
+    const probe = {...car, p: car.p.clone()};
+    for (const {x,z,yaw} of candidates) {
+      probe.yaw = yaw;
+      let clear = true;
+      // Vérifier aussi les premiers mètres de redémarrage.
+      for (let offset = 0; offset <= 5; offset += 1) {
+        probe.p.set(x-offset*Math.sin(yaw),0,z-offset*Math.cos(yaw));
+        if (!valid(probe,city,others)) { clear = false; break; }
+      }
+      if (!clear) continue;
+      car.p.set(x,height(x,z),z);
+      Object.assign(car,{yaw,heading:yaw,speed:0,steer:0,lastX:x,lastZ:z});
+      pose(car);
+      h.p.copy(car.p);
+      h.yaw = yaw;
+      keys.clear();
+      notify("Véhicule replacé sur la route");
+      return;
+    }
+    notify("Aucun emplacement dégagé");
+  }
   function action(k) {
     const h = heroes[index];
     if (k === "e") {
@@ -179,6 +222,7 @@ export function game(scene, city) {
         else notify("Approche-toi d’un véhicule arrêté");
       }
     }
+    if (k === "t") recover(h);
     if (k === "f") mission.interact(h);
     if (k === "x") mission.cancel();
     if (k === "r") skill(h);

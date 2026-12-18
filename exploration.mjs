@@ -74,6 +74,13 @@ ports({add(){},yacht(x,z,s,a){
 assert(boats>200);
 run.action("e");
 assert.equal(run.h.car?.type,1);
+const recovered = run.h.car, previous = recovered.p.clone();
+recovered.speed = 16;
+run.action("t");
+assert.equal(run.h.car,recovered);
+assert.equal(recovered.speed,0);
+assert(recovered.p.distanceTo(previous)>=4);
+assert.equal(run.message,"Véhicule replacé sur la route");
 run.action("e");
 assert(run.travel(...spots[1].slice(1)));
 assert(run.h.p.distanceTo(run.heroes[1].p)>1);

@@ -588,3 +588,12 @@ aside a {
   #speed {bottom:5%; padding:11px 12px}
   #gearNumber {font-size:28px}
 }
+
+.cockpit #speed, .cockpit #help {display:none}
+.cockpit #tip {
+  top:4%;
+  bottom:auto;
+  max-width:38vw;
+  padding:7px 12px;
+  font-size:12px;
+}

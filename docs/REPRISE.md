@@ -32,6 +32,14 @@ Les quatre [GLB optimisés et leurs crédits](../assets/voitures/README.md) suff
 - [rues.js](../src/rues.js) place le mobilier et réserve les dégagements aux carrefours. Les passages piétons restent décoratifs. Revoir les obstacles de la terrasse et des palmiers si les contours près du Casino changent.
 - [garage-test.mjs](../garage-test.mjs) décode chaque GLB, vérifie les dimensions, les roues, les crédits, les échanges, la conduite et les carrefours. Dans le navigateur, contrôler aussi le sens des voitures depuis la caméra de poursuite, les ombres et la console WebGL.
 
+## Caméra conducteur
+
+La touche I bascule la caméra en véhicule entre la poursuite et le siège du conducteur. Les positions des yeux sont calibrées par modèle dans [camera-voiture.js](../src/camera-voiture.js). Les GLB utilisent leurs habitacles d’origine et la vue de secours utilise un tableau de bord 3D. La souris et les flèches permettent de regarder autour de soi.
+
+En vue conducteur, [instruments.js](../src/instruments.js) affiche la vitesse, le rapport, le régime et les témoins de montée en régime dans le combiné derrière le volant, avec des cadrans à aiguilles pour les voitures routières et un écran compact pour l’AMR23. Sur les voitures fermées, le GPS de console reprend la carte du radar dès que le format de la fenêtre atteint 1,55 en largeur sur hauteur. La monoplace et les fenêtres plus étroites utilisent le radar à gauche.
+
+Les volants sont articulés par [volant.js](../src/volant.js), avec des pivots calibrés pour les quatre GLB. Leur rotation suit le braquage utilisé par la conduite. La sélection utilise les pièces connexes complètes pour éviter les découpes dans la jante. La Golf utilise un volant reconstruit à méplat avec un moyeu arrondi et un repère rouge. La 930 utilise une jante circulaire et trois branches reconstruites, son GLB fournissant une jante partielle. Revoir la sélection des triangles si les modèles sont remplacés.
+
 ## God Mode
 
 La touche K et le bouton du menu basculent la police pour les trois personnages, en exploration et en missions. L’activation supprime les étoiles et les patrouilles en cours. Les vols, les collisions et les missions ne déclenchent plus de poursuite tant que le mode est actif. La police est activée au chargement du jeu.

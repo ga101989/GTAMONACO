@@ -1,4 +1,5 @@
 import * as T from "three";
+import { steeringWheel } from "./volant.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "meshoptimizer/meshopt_decoder.module.js";
@@ -22,6 +23,11 @@ function load(spec) {
           mat.color.set("#82949e");
           mat.roughness=.26;
           mat.metalness=.6;
+        }
+        if(spec.id==="golf" && mat.name==="interior") {
+          mat.color.set("#555b61");
+          mat.metalness=.03;
+          mat.roughness=.85;
         }
         if(mat.transparent) {
           mat.depthWrite=false;
@@ -47,10 +53,30 @@ function load(spec) {
 }
 
 function install(v,model,spec) {
-  if(v.detailed) v.root.remove(v.detailed);
+  if(v.detailed) {
+    v.detailed.traverse(obj=>{if(obj.userData.steeringGeometry) obj.geometry.dispose();
+      if(obj.userData.steeringMaterial) obj.material.dispose();});
+    v.root.remove(v.detailed);
+  }
+  for(const {interior} of v.cockpitTrim || []) interior.dispose();
   v.detailed=model.clone();
   v.loadedSpec=spec;
+  v.steeringWheel=steeringWheel(v.detailed,spec.id);
   v.hubs=[1,2,3,4].map(i=>v.detailed.getObjectByName("Roue"+i));
+  v.cockpitGlass=[];
+  v.cockpitTrim=[];
+  v.detailed.traverse(obj=>{
+    if(!obj.isMesh) return;
+    if(/^(windows|glass)$|992_glass[._]/i.test(obj.material.name)) v.cockpitGlass.push(obj);
+    // La finition noire métallisée de la 930 masque les détails de l'habitacle.
+    if(spec.id === "turbo" && obj.material.name === "black") {
+      const original = obj.material, interior = original.clone();
+      interior.color.set("#292d31");
+      interior.metalness = .04;
+      interior.roughness = .85;
+      v.cockpitTrim.push({obj,original,interior});
+    }
+  });
   v.detailed.position.y=-.027;
   v.root.add(v.detailed);
 }
@@ -161,10 +187,13 @@ export function garage(renderer,cityScene,cars){
       cam.updateProjectionMatrix();
       renderer.render(showroom,cam);
     },
-    update(camera,night){
+    update(camera,night,inside){
       cityScene.environmentIntensity=.64-.52*night;
       for(const v of cars){
-        if(!v.spec) continue;
+        if(!v.spec) {
+          v.root.material.visible = v!==inside || v.type===2;
+          continue;
+        }
         const near=v.root.visible && camera.position.distanceToSquared(v.p)<55**2;
         if(near && v.requested!==v.spec){
           const spec=v.requested=v.spec;
@@ -173,9 +202,12 @@ export function garage(renderer,cityScene,cars){
           }).catch(console.error);
         }
         const use=near && v.loadedSpec===v.spec;
-        v.root.material.visible=!use;
+        v.root.material.visible=!use && v!==inside;
+        for(const window of v.cockpitGlass || []) window.visible=v!==inside;
+        for(const {obj,original,interior} of v.cockpitTrim || []) obj.material=v===inside ? interior : original;
         if(v.detailed) v.detailed.visible=use;
         if(!use) continue;
+        v.steeringWheel.rotation.z = (v.wheelAngle ?? v.steer*.34)*(v.spec.id === "amr23" ? 3.2 : 5.2);
         for(const hub of v.hubs) {
           hub.rotation.set((v.travelled||0)/hub.userData.radius,hub.position.z<0?(v.ai || !v.driver ? v.steer*.34 : (v.wheelAngle ?? v.steer*.34)):0,0,"YXZ");
         }

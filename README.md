@@ -61,6 +61,7 @@ La version compilée se trouve dans [dist/index.html](dist/index.html). Les dép
 | H, V | Klaxon, son |
 | K | God Mode (désactiver ou réactiver la police) |
 | Souris ou flèches | Caméra |
+| I | Basculer entre la vue conducteur et la vue extérieure en véhicule (WebGL 2) |
 | F3, P ou Échap | Performances, pause |
 
 [Données géographiques](docs/DONNEES.md) · [Tests](docs/TESTS.md)

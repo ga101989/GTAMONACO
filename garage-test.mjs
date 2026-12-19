@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { NodeIO, getBounds } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
-import { Scene } from "three";
+import { Scene, PerspectiveCamera, Vector3, Group, Mesh, BufferGeometry, BufferAttribute, Matrix4, MeshBasicMaterial, Box3 } from "three";
+import { steeringWheel } from "./src/volant.js";
 import { parc, equip } from "./src/parc.js";
-import { vehicle, drive } from "./src/vehicules.js";
+import { driverEye, driverCamera, cockpit } from "./src/camera-voiture.js";
+import { vehicle, drive, pose } from "./src/vehicules.js";
 import { streets } from "./src/rues.js";
 import data from "./dist/monaco.json" with { type: "json" };
 
@@ -18,6 +20,40 @@ for(const [i,spec] of parc.entries()){
   const scene = doc.getRoot().listScenes()[0], {min,max}=getBounds(scene);
   assert(Math.abs(max[2]-min[2]-spec.length)<.01, spec.id+" longueur");
   assert(Math.abs(min[1])<.01,spec.id+" contact");
+  // Construire les géométries réelles sans textures pour vérifier le découpage.
+  const model=new Group();
+  let triangleCount=0;
+  for(const node of doc.getRoot().listNodes()) {
+    for(const primitive of node.getMesh()?.listPrimitives() || []) {
+      const positions=primitive.getAttribute("POSITION");
+      const values=new Float32Array(positions.getCount()*3);
+      for(let j=0;j<positions.getCount();j++) values.set(positions.getElement(j,[]),j*3);
+      const geometry=new BufferGeometry();
+      geometry.setAttribute("position",new BufferAttribute(values,3));
+      const indices=primitive.getIndices();
+      if(indices) geometry.setIndex(Array.from(indices.getArray()));
+      triangleCount+=(indices?.getCount() ?? positions.getCount())/3;
+      const mesh=new Mesh(geometry,new MeshBasicMaterial());
+      new Matrix4().fromArray(node.getWorldMatrix()).decompose(mesh.position,mesh.quaternion,mesh.scale);
+      model.add(mesh);
+    }
+  }
+  const steering=steeringWheel(model,spec.id);
+  assert(steering.children.length>0,spec.id+" : volant trouvé");
+  const movingBounds=new Box3();
+  for(const mesh of steering.children) {
+    const positions=mesh.geometry.getAttribute("position"), indices=mesh.geometry.index;
+    for(let j=0;j<(indices?.count ?? positions.count);j++) movingBounds.expandByPoint(new Vector3().fromBufferAttribute(positions,indices ? indices.getX(j) : j));
+  }
+  const dimensions=movingBounds.getSize(new Vector3());
+  assert(dimensions.x>.15 && dimensions.x<.42,spec.id+" : volant complet");
+  assert(dimensions.y>.1 && dimensions.y<.42,spec.id+" : tableau de bord fixe");
+  const original=steering.children[0].geometry.getAttribute("position").array.slice();
+  for(const angle of [1,-1,0]) {steering.rotation.z=angle;model.updateMatrixWorld(true);}
+  assert.deepEqual(steering.children[0].geometry.getAttribute("position").array,original);
+  let remaining=0;
+  model.traverse(obj=>{if(obj.isMesh && !obj.userData.steeringAddition) remaining+=(obj.geometry.index?.count ?? obj.geometry.getAttribute("position").count)/3;});
+  assert.equal(remaining,triangleCount,spec.id+" : triangles conservés");
   const {source} = scene.getExtras();
   assert(source.author.startsWith(spec.artist));
   assert(source.source.startsWith("https://sketchfab.com/3d-models/"));
@@ -36,6 +72,15 @@ for(const [i,spec] of parc.entries()){
   assert.equal(v.spec,old);
   assert(equip(v,i,city,[v]));
   assert.equal(v.spec,spec);
+  const eye = driverEye(v);
+  assert(eye.every((value,axis)=>value>min[axis] && value<max[axis]),spec.id+" : siège conducteur");
+  const camera = new PerspectiveCamera();
+  v.root.rotation.set(.03,1.2,.04,"YXZ");
+  const expected = v.root.localToWorld(new Vector3(...eye));
+  driverCamera(camera,v,0,0,new Vector3());
+  assert(camera.position.distanceTo(expected)<1e-6);
+  assert(camera.getWorldDirection(new Vector3()).distanceTo(new Vector3(0,0,-1).applyQuaternion(v.root.quaternion))<1e-6);
+  pose(v);
   assert(Math.abs(2*(v.r+v.half)-spec.length)<1e-6);
   const before=v.travelled;
   for(let k=0;k<15;k++) drive(v,1/60,new Set(["z","q"]),city,[v],assert.fail);
@@ -43,6 +88,12 @@ for(const [i,spec] of parc.entries()){
   assert(!equip(v,(i+1)%parc.length,city,[v]));
   v.speed=0;
 }
+const fallback=cockpit();
+fallback.update(v);
+assert.equal(v.root.children.length,2);
+v.loadedSpec=v.spec;
+fallback.update(v);
+assert.equal(v.root.children.length,1);
 const network=streets(data.roads);
 assert(network.crossings.length>100);
 assert(network.crossings.every(c=>network.occupied(c.x,c.z,0)));

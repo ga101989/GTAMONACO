@@ -5,7 +5,9 @@ import { animateCrowd } from "./pnj.js";
 import { loadAvatars } from "./avatars.js";
 import stone from "../assets/rue/pavement_01_diff_1k.jpg";
 import asphalt from "../assets/rue/asphalt_02_diff_1k.jpg";
+import { instruments } from "./instruments.js";
 import { garage } from "./garage.js";
+import { cockpit, driverCamera } from "./camera-voiture.js";
 import { equip } from "./parc.js";
 import { survol } from "./survol.js";
 import { atlas3d } from "./atlas3d.js";
@@ -106,7 +108,10 @@ let player = run.h,
   p = player.p,
   flight = null,
   manual = 0,
-  muted = false;
+  muted = false,
+  inside = false,
+  lookYaw = 0,
+  lookPitch = .06;
 const lights = [];
 for (let i = 0; i < 4; i++) {
   const light = new T.PointLight(0xffac55, 0, 31, 1.5);
@@ -165,6 +170,7 @@ function toggleFlight() {
     document.exitPointerLock();
     menu.hidden = el("hud").hidden = true;
     panel.hidden = false;
+    camera.up.set(0,1,0);
     camera.near = 1;
     camera.fov = 50;
     camera.updateProjectionMatrix();
@@ -174,6 +180,9 @@ function toggleFlight() {
 el("fly").onclick = el("land").onclick = toggleFlight;
 const crowd = gl ? animateCrowd(scene) : null;
 const showroom = gl ? garage(renderer,scene,run.cars) : null;
+const updateInstruments = gl ? instruments(el("radar")) : null;
+const fallbackCockpit = gl ? cockpit() : null;
+if(gl) el("help").textContent += "　 I · Caméra";
 // La galerie locale ne reçoit ni les joueurs ni le renderer du jeu.
 if (gl && document.body.hasAttribute("data-gallery")) {
   const button = el("portraitButton"), panel = el("portrait");
@@ -334,8 +343,13 @@ addEventListener("mousemove", (e) => {
   )
     return;
   manual = 1.5;
-  yaw -= e.movementX * 0.003;
-  pitch = T.MathUtils.clamp(pitch + e.movementY * 0.003, -0.12, 1.19);
+  if(inside) {
+    lookYaw = T.MathUtils.clamp(lookYaw-e.movementX*.003,-1.25,1.25);
+    lookPitch = T.MathUtils.clamp(lookPitch+e.movementY*.003,-.40,.48);
+  } else {
+    yaw -= e.movementX * 0.003;
+    pitch = T.MathUtils.clamp(pitch + e.movementY * 0.003, -0.12, 1.19);
+  }
 });
 addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
@@ -386,7 +400,20 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (state !== "play") return;
+  if (k === "i") {
+    if (!gl || !player.car || flight) return;
+    inside = !inside;
+    if (inside) camera.fov = 72;
+    lookYaw = 0;
+    lookPitch = .06;
+    yaw = player.car.yaw;
+    pitch = .25;
+    manual = 0;
+    run.notify(inside ? "Vue conducteur" : "Vue extérieure");
+    return;
+  }
   if (k === "tab") {
+    inside = false;
     flight = { from: p.clone(), start: camera.position.clone(), t: 0 };
     player = run.change(yaw);
     p = player.p;
@@ -402,6 +429,7 @@ addEventListener("keydown", (e) => {
   }
   if (k === "e" || k === "f" || k === "r" || k === "x" || k === "t") {
     run.action(k);
+    if (!player.car) inside = false;
     if ((k === "e" || k === "t") && player.car) {
       yaw = player.car.yaw;
       pitch = 0.25;
@@ -423,21 +451,29 @@ const target = new T.Vector3(),
   offset = new T.Vector3(),
   q = new T.Vector3();
 function follow(dt) {
-  yaw +=
-    (Number(keys.has("arrowleft")) - Number(keys.has("arrowright"))) * dt * 2;
-  pitch = T.MathUtils.clamp(
-    pitch + (Number(keys.has("arrowdown")) - Number(keys.has("arrowup"))) * dt,
-    -0.12,
-    1.19,
-  );
+  const v = player.car;
+  if (!v) inside = false;
+  const cameraTurn = (Number(keys.has("arrowleft")) - Number(keys.has("arrowright"))) * dt * 2;
+  const cameraTilt = (Number(keys.has("arrowdown")) - Number(keys.has("arrowup"))) * dt;
+  if (inside) {
+    lookYaw = T.MathUtils.clamp(lookYaw+cameraTurn,-1.25,1.25);
+    lookPitch = T.MathUtils.clamp(lookPitch+cameraTilt,-.40,.48);
+  } else {
+    yaw += cameraTurn;
+    pitch = T.MathUtils.clamp(pitch+cameraTilt,-.12,1.19);
+  }
   if (keys.has("arrowleft") || keys.has("arrowright")) manual = 1.3;
   manual -= dt;
-  const v = player.car;
-  if (v && manual <= 0) {
+  if (inside && manual <= 0) {
+    lookYaw *= Math.exp(-5*dt);
+    lookPitch += (.06-lookPitch)*(1-Math.exp(-4*dt));
+  }
+  if (v && !inside && manual <= 0) {
     yaw += delta(v.yaw - yaw) * (1 - Math.exp(-7 * dt));
     pitch += (0.26 - pitch) * (1 - Math.exp(-4 * dt));
   }
-  const fov = 60 + Math.min(11, Math.abs(v?.speed || 0) * 0.32);
+  camera.near = inside ? .035 : .12;
+  const fov = (inside ? 72 : 60) + Math.min(inside ? 5 : 11, Math.abs(v?.speed || 0) * 0.32);
   camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt));
   camera.updateProjectionMatrix();
   if (flight) {
@@ -457,6 +493,13 @@ function follow(dt) {
     !muted && run.alarm.units.length > 0,
   );
 
+  if (inside && v) {
+    driverCamera(camera,v,lookYaw,lookPitch,target);
+    yaw = v.yaw + lookYaw;
+    player.root.visible = false;
+    return;
+  }
+  camera.up.set(0,1,0);
   target.copy(p);
   target.y += v ? 1.52 : 1.36;
   offset.set(
@@ -500,6 +543,7 @@ function frame(now) {
   if (state === "portrait") return;
   if (state === "garage") return showroom.render(dt);
   if (state === "pause" || state === "map") return;
+  const redraw = frames % 2 === 0 || dt > 0.035;
   let distance = 0;
   if (state === "fly") distance = orbit.update();
   else if (state === "title") {
@@ -514,7 +558,7 @@ function frame(now) {
   } else {
     hour = (hour + dt / 36) % 24;
     follow(dt);
-    if (frames % 2 === 0 || dt > 0.035) hud.draw(yaw, hour);
+    if (redraw) hud.draw(yaw, hour);
   }
   const night = T.MathUtils.smoothstep(Math.abs(hour - 12), 5, 7.7);
   dark.value = night;
@@ -550,7 +594,11 @@ function frame(now) {
     l.intensity = night * (i < 2 ? 95 : 38);
   });
   city.update(camera, night);
-  showroom?.update(camera,night);
+  const viewedCar = state === "play" && inside ? player.car : null;
+  showroom?.update(camera,night,viewedCar);
+  fallbackCockpit?.update(viewedCar);
+  updateInstruments?.(viewedCar,night,camera.aspect,redraw);
+  el("hud").classList.toggle("cockpit",Boolean(viewedCar && viewedCar.type!==2));
   crowd?.(camera,dt);
   if (buildings?.update(canvas.width,canvas.height)) sun.shadow.needsUpdate=true;
   if (gl) renderer.render(scene, camera);

@@ -149,6 +149,20 @@ b {
   border-radius: 100%;
   box-shadow: 0 5px 25px #06243460;
 }
+/* Bandeau de guidage dessiné, placé au-dessus du radar rond pour ne jamais
+   être rogné par le cercle. Visible aussi bien en vue extérieure qu'en cockpit. */
+#gps {
+  position: absolute;
+  left: 3%;
+  bottom: calc(5% + clamp(130px, 23vh, 240px) + 16px);
+  width: clamp(190px, 33vh, 320px);
+  height: auto;
+  aspect-ratio: 25 / 6;
+  filter: drop-shadow(0 5px 18px #06243470);
+}
+#gps[hidden] {
+  display: none;
+}
 #help {
   bottom: 5%;
   right: 3%;

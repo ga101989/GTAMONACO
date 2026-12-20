@@ -21,7 +21,7 @@ export function engineProfile(car) {
   return profiles[car.spec?.id] || (car.type === 2 ? profiles.scooter : car.type === 1 ? profiles.gt3 : profiles.golf);
 }
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
-export function updateEngine(car, keys, dt, drifting = false) {
+export function updateEngine(car, keys, dt, drifting = false, launching = false) {
   if (!car) return null;
   const profile = engineProfile(car);
   let state = car.engine;
@@ -29,7 +29,7 @@ export function updateEngine(car, keys, dt, drifting = false) {
     state = car.engine = { profile, gear: 1, rpm: profile.idle, shift: 0, load: 0, boost: 0 };
   }
   const speed = Math.abs(car.speed), reverse = car.speed < -.15 || (speed < .15 && keys.has("s"));
-  const throttle = Number((!keys.has(" ") || drifting) && (reverse ? keys.has("s") : keys.has("z") || keys.has("w")));
+  const throttle = Number(launching || ((!keys.has(" ") || drifting) && (reverse ? keys.has("s") : keys.has("z") || keys.has("w"))));
   const {ratios, idle, limit} = profile;
   const previous = state.gear;
   let gear = reverse ? -1 : Math.max(1,state.gear);
@@ -41,10 +41,13 @@ export function updateEngine(car, keys, dt, drifting = false) {
   state.gear = gear;
   state.shift = Math.max(0,state.shift-dt);
   const fraction = clamp(speed / (reverse ? 13 : ratios[gear-1]),0,1);
-  const target = clamp(Math.max(idle+throttle*1250,limit*fraction),idle,limit);
+  let target = clamp(Math.max(idle+throttle*1250,limit*fraction),idle,limit);
+  // Launch control : régime maintenu haut pendant la charge du départ.
+  if (launching) target = Math.max(target, limit*.72);
   const smooth = (from,to,rate) => from + (to-from)*(1-Math.exp(-rate*dt));
-  state.rpm = smooth(state.rpm,target,state.shift ? 22 : 9);
+  state.rpm = smooth(state.rpm,target,state.shift ? 22 : launching ? 14 : 9);
   state.load = smooth(state.load,state.shift ? .08 : throttle ? 1 : .16,14);
-  state.boost = smooth(state.boost,throttle * Math.min(1,fraction*2) * profile.turbo,profile === profiles.turbo ? 2.5 : 6);
+  const boostTarget = (launching ? 1 : throttle) * Math.min(1,(launching ? .7 : fraction)*2) * profile.turbo;
+  state.boost = smooth(state.boost,boostTarget,profile === profiles.turbo ? 2.5 : 6);
   return state;
 }

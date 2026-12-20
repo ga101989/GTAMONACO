@@ -2,6 +2,60 @@ import * as T from "three";
 import { population } from "./population.js";
 import { circuit } from "./monde.js";
 import { vehicle, pose, touches, delta, dist, valid, advance } from "./vehicules.js";
+
+// Comportement partagé par les deux trafics : distance de sécurité, freinage
+// progressif, priorité aux croisements et arrêt devant les piétons.
+const PLAN_DECEL = 6, SAFE = 2.4, STEP = 1.2;
+
+// Vitesse maximale permettant de s'immobiliser dans l'espace libre devant soi,
+// en conservant la distance de sécurité SAFE. Le profil quadratique donne un
+// ralentissement d'autant plus doux que l'obstacle est loin.
+const safeSpeed = (gap) => Math.sqrt(2 * PLAN_DECEL * Math.max(0, gap - SAFE));
+
+// Règle de priorité à un croisement : on cède au véhicule déjà engagé (plus
+// proche du point convoité) et, à distance égale, à celui qui vient de la
+// droite. La règle est antisymétrique, donc sans blocage mutuel durable.
+function yields(v, o, a) {
+  const his = Math.hypot(a.x - o.p.x, a.z - o.p.z);
+  if (his > 3.2) return false;
+  const mine = Math.hypot(a.x - v.p.x, a.z - v.p.z);
+  if (his > mine + 1) return false; // j'atteins le point nettement avant lui
+  if (his < mine - 1) return true; // il est engagé le premier : je cède
+  const s = Math.sin(v.yaw), c = Math.cos(v.yaw);
+  return (o.p.x - v.p.x) * c - (o.p.z - v.p.z) * s > 0; // l'autre est à ma droite
+}
+
+// Distance au premier obstacle le long de la trajectoire échantillonnée par
+// at(d). On gère la file (même sens), la priorité aux croisements, le héros à
+// pied et les piétons ; les véhicules en sens inverse restent sur leur voie.
+function clearance(v, at, cars, hero, peds, range) {
+  for (let d = STEP; d <= range; d += STEP) {
+    const a = at(d);
+    for (const o of cars) {
+      if (o === v || o.off) continue;
+      const diff = Math.abs(delta(o.yaw - v.yaw));
+      if (diff > Math.PI - 0.7) continue; // sens inverse : voie dédiée
+      if (diff < 0.7) {
+        if (touches(o, a.x, a.z, 1.1)) return d; // file : on garde ses distances
+      } else if (touches(o, a.x, a.z, 1.1) ||
+        ((o.ai || o.driver) && yields(v, o, a))) return d; // croisement
+    }
+    if (!hero.car && (hero.p.x - a.x) ** 2 + (hero.p.z - a.z) ** 2 < 1.7) return d;
+    if (peds && peds(a.x, a.z, 1.2)) return d;
+  }
+  return range;
+}
+
+// Vitesse cible : limitée par la vitesse de croisière, l'espace libre devant
+// soi et le virage à venir. Lissée par un clamp pour un freinage progressif.
+function cruise(v, at, nxt, cars, hero, peds, dt) {
+  const range = SAFE + 2 + (v.speed * v.speed) / (2 * PLAN_DECEL);
+  const gap = clearance(v, at, cars, hero, peds, range);
+  const goal = Math.min(v.cruise, safeSpeed(gap)) /
+    (1 + Math.abs(delta(nxt.yaw - v.yaw)) * 0.9);
+  v.speed += T.MathUtils.clamp(goal - v.speed, -14 * dt, 5 * dt);
+}
+
 export function traffic(scene, cars, city) {
   const path = new T.CatmullRomCurve3(
     circuit.slice(0, -1).map(([x, z]) => new T.Vector3(x, 0, z)),
@@ -65,7 +119,8 @@ export function traffic(scene, cars, city) {
       );
       const blocked =
         cars.some((o) => o !== v && touches(o, ahead.x, ahead.z, 1.32)) ||
-        (!hero.car && dist(hero.p, ahead) < 1.9);
+        (!hero.car && dist(hero.p, ahead) < 1.9) ||
+        pedestrians.near(ahead.x, ahead.z, 1.3);
       const goal = blocked
         ? 0
         : v.cruise / (1 + Math.abs(delta(ahead.yaw - v.yaw)) * 0.9);
@@ -111,6 +166,15 @@ export function localTraffic(scene, cars, roads, city) {
     }
   }
   const pedestrians = population(scene, cars, city, roads);
+  // Le véhicule avance vers -Z dans son repère : son côté droit est +X.
+  // Position de la voie à l'abscisse tt de la courbe, décalée vers la droite.
+  function lane(a, tt) {
+    tt = T.MathUtils.clamp(tt, 0, 1);
+    const p = a.curve.getPoint(tt),
+      n = a.curve.getPoint(T.MathUtils.clamp(tt + a.sign * 0.008, 0, 1));
+    const yaw = Math.atan2(p.x - n.x, p.y - n.y);
+    return { x: p.x + 1.72 * Math.cos(yaw), z: p.y - 1.72 * Math.sin(yaw), yaw };
+  }
   let elapsed = 0;
   return function tick(dt, h) {
     elapsed += dt;
@@ -120,18 +184,15 @@ export function localTraffic(scene, cars, roads, city) {
     for (const a of moving) {
       const v = a.v;
       if (!v.ai) continue;
-      v.speed = Math.min(v.cruise, v.speed + 5 * dt);
+      // Anticiper sur la courbe, distance de sécurité et priorités comprises.
+      const at = (d) => lane(a, a.t + (a.sign * d) / a.len);
+      cruise(v, at, at(2), cars, h, pedestrians.near, dt);
       let t = a.t + (dt * a.sign * v.speed) / a.len;
       if (t > 1 || t < 0) {
         a.sign *= -1;
         t = T.MathUtils.clamp(t, 0, 1);
       }
-      const p = a.curve.getPoint(t),
-        n = a.curve.getPoint(T.MathUtils.clamp(t + a.sign * 0.008, 0, 1));
-      const yaw = Math.atan2(p.x - n.x, p.y - n.y);
-      // Le véhicule avance vers -Z dans son repère : son côté droit est +X.
-      const x = p.x + 1.72 * Math.cos(yaw),
-        z = p.y - 1.72 * Math.sin(yaw);
+      const { x, z, yaw } = lane(a, t);
       if (Math.hypot(x - h.p.x, z - h.p.z) > 168) {
         a.t = t;
         v.off = true;

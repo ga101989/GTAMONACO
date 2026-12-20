@@ -147,7 +147,13 @@ export function population(scene, cars, city, roads) {
     }
   }
 
-  return function update(dt,hero) {
+  // Les voitures interrogent cette fonction pour freiner devant un piéton
+  // engagé sur la chaussée. On ne tient compte que des passants visibles.
+  update.near = (x,z,r) => people.some(({root}) => root.visible &&
+    (root.position.x-x)**2 + (root.position.z-z)**2 < r*r);
+  return update;
+
+  function update(dt,hero) {
     for(const a of people) {
       const {root}=a, p=root.position, data=root.userData.pnj;
       const dx=p.x-hero.p.x,dz=p.z-hero.p.z,d2=dx*dx+dz*dz;

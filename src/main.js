@@ -11,13 +11,14 @@ import { garage } from "./garage.js";
 import { cockpit, driverCamera, driverPitch } from "./camera-voiture.js";
 import { equip } from "./parc.js";
 import { survol } from "./survol.js";
+import { effects } from "./effets.js";
 import { atlas3d } from "./atlas3d.js";
 import { buildingsIon } from "./batiments-ion.js";
 import { monaco, real, altitude } from "./monaco.js";
 import { dark, clock } from "./riviera.js";
 import "./style.css";
 import * as T from "three";
-import { world, height } from "./monde.js";
+import { world, height, roads as compactRoads } from "./monde.js";
 import { game } from "./jeu.js";
 import { sounds } from "./sons.js";
 import { delta } from "./vehicules.js";
@@ -130,6 +131,7 @@ let state = "title",
   time = 0,
   modeBeforeMap = "play",
   drag = false;
+const roadLines = real ? city.roads.map((r) => r[1]) : compactRoads;
 const hud = ui(city.chart, run, (x, z) => {
   if (!run.travel(x, z)) return;
   yaw = real
@@ -143,7 +145,7 @@ const hud = ui(city.chart, run, (x, z) => {
   pitch = real && x>230 && x<275 ? -.10 : 0.15;
   atlas.close();
   start();
-});
+}, roadLines);
 const panel = el("survol");
 const orbit = real && gl ? survol(canvas, camera, panel) : null;
 let beforeFlight, wideShadow = false;
@@ -180,6 +182,7 @@ function toggleFlight() {
 }
 el("fly").onclick = el("land").onclick = toggleFlight;
 const crowd = gl ? animateCrowd(scene) : null;
+const fx = gl ? effects(scene) : null;
 const showroom = gl ? garage(renderer,scene,run.cars) : null;
 const updateMirrors = gl ? mirrors(renderer,scene,sky) : null;
 const updateInstruments = gl ? instruments(el("radar")) : null;
@@ -602,6 +605,7 @@ function frame(now) {
   updateInstruments?.(viewedCar,night,camera.aspect,redraw,hour);
   el("hud").classList.toggle("cockpit",Boolean(viewedCar && viewedCar.type!==2));
   crowd?.(camera,dt);
+  fx?.update(dt, run.cars);
   if (buildings?.update(canvas.width,canvas.height)) sun.shadow.needsUpdate=true;
   updateMirrors?.(viewedCar,now/1000,camera);
   if (gl) renderer.render(scene, camera);

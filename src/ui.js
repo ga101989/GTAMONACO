@@ -4,8 +4,10 @@ export const el = (id) => document.getElementById(id);
 import { jobs } from "./missions.js";
 import { engineProfile } from "./moteur.js";
 import { dist, names } from "./vehicules.js";
+import { guide } from "./navigation.js";
+import { network } from "./reseau.js";
 import { exteriorTachometer } from "./compteur-exterieur.js";
-export function ui(chart, game, travel) {
+export function ui(chart, game, travel, roads = []) {
   const drawTachometer=exteriorTachometer(el("exteriorTach"));
   const places = real ? spots : storyPlaces,
     sx = real ? 1800 / 4096 : 2,
@@ -18,6 +20,76 @@ export function ui(chart, game, travel) {
     b.onclick = () => travel(x, z);
     el("atlas").querySelector("nav").append(b);
   }
+  // Destination posée sur la carte et itinéraire calculé sur le réseau routier.
+  let net = null, destination = null, customRoute = null, lastRecalc = 0;
+  const router = () => (net ||= network(roads));
+  function setDestination(x, z) {
+    destination = { x, z };
+    const p = game.h.p;
+    customRoute = router().route(p.x, p.z, x, z) || [[p.x, p.z], [x, z]];
+    lastRecalc = performance.now();
+    game.notify?.("Destination définie");
+  }
+  function clearDestination() {
+    destination = customRoute = null;
+  }
+  // Vue du plan : zoom à la molette et déplacement au glissé pour viser
+  // précisément un point. Un simple clic pose la destination sans quitter la carte.
+  let scale = 1, panX = 0, panY = 0;
+  const planEl = el("plan");
+  function clampPan() {
+    panX = Math.min(0, Math.max(1800 * (1 - scale), panX));
+    panY = Math.min(0, Math.max(1000 * (1 - scale), panY));
+  }
+  function planToWorld(e) {
+    const cx = e.offsetX * (1800 / planEl.clientWidth);
+    const cy = e.offsetY * (1000 / planEl.clientHeight);
+    return [((cx - panX) / scale - 900) / sx, ((cy - panY) / scale - 500) / sz];
+  }
+  let dragStart = null, moved = 0;
+  planEl.addEventListener("pointerdown", (e) => {
+    dragStart = { x: e.offsetX, y: e.offsetY, panX, panY };
+    moved = 0;
+    planEl.setPointerCapture?.(e.pointerId);
+  });
+  planEl.addEventListener("pointermove", (e) => {
+    if (!dragStart) return;
+    const dx = e.offsetX - dragStart.x, dy = e.offsetY - dragStart.y;
+    moved = Math.max(moved, Math.hypot(dx, dy));
+    if (scale > 1) {
+      panX = dragStart.panX + dx * (1800 / planEl.clientWidth);
+      panY = dragStart.panY + dy * (1000 / planEl.clientHeight);
+      clampPan();
+      renderPlan();
+    }
+  });
+  planEl.addEventListener("pointerup", (e) => {
+    const wasDrag = moved > 6;
+    dragStart = null;
+    if (!wasDrag) {
+      const [wx, wz] = planToWorld(e);
+      setDestination(wx, wz);
+      renderPlan();
+    }
+  });
+  planEl.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const cx = e.offsetX * (1800 / planEl.clientWidth);
+    const cy = e.offsetY * (1000 / planEl.clientHeight);
+    const bx = (cx - panX) / scale, by = (cy - panY) / scale;
+    scale = Math.min(6, Math.max(1, scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2)));
+    panX = cx - bx * scale;
+    panY = cy - by * scale;
+    clampPan();
+    renderPlan();
+  }, { passive: false });
+  // Itinéraire actif : la mission est prioritaire, sinon la destination posée.
+  function activeRoute() {
+    const r = game.mission.route(game.h);
+    if (r && r.length) return { route: r, custom: false };
+    if (destination && customRoute) return { route: customRoute, custom: true };
+    return null;
+  }
   function dot(ctx, x, y, r, color) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -27,9 +99,96 @@ export function ui(chart, game, travel) {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
+  // Flèche de manœuvre dessinée : pointe vers le haut puis pivote de `angle`
+  // (0 tout droit, positif à droite), comme sur un navigateur de bord.
+  function navArrow(ctx, cx, cy, s, angle, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = "rgba(0,0,0,.4)";
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.lineTo(s * 0.62, -s * 0.05);
+    ctx.lineTo(s * 0.24, -s * 0.05);
+    ctx.lineTo(s * 0.24, s * 0.82);
+    ctx.lineTo(-s * 0.24, s * 0.82);
+    ctx.lineTo(-s * 0.24, -s * 0.05);
+    ctx.lineTo(-s * 0.62, -s * 0.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  // Guidage dessiné dans un canevas dédié, au-dessus du radar rond, pour qu'il
+  // ne soit jamais rogné par le cercle (problème de la vue extérieure).
+  // Mémoire du recalcul avec hystérésis pour éviter le clignotement.
+  let offRoute = false;
+  const gpsEl = el("gps"), gps = gpsEl.getContext("2d");
+  const round = (m) => (m >= 100 ? Math.round(m / 10) * 10 : Math.round(m / 5) * 5);
+  function navBanner(player, yaw) {
+    const active = activeRoute();
+    const g = active && guide(active.route, player.p.x, player.p.z, yaw);
+    if (!g) {
+      gpsEl.hidden = true;
+      offRoute = false;
+      return;
+    }
+    // Destination posée atteinte : on efface le point.
+    if (active.custom && g.goalDist < 7) {
+      clearDestination();
+      gpsEl.hidden = true;
+      offRoute = false;
+      game.notify?.("Destination atteinte");
+      return;
+    }
+    const enter = real ? 26 : 20, exit = real ? 15 : 12;
+    if (!offRoute && g.off > enter) offRoute = true;
+    else if (offRoute && g.off < exit) offRoute = false;
+    // Recalcul effectif de l'itinéraire posé quand on s'en écarte durablement.
+    if (offRoute && active.custom && performance.now() - lastRecalc > 1500) {
+      customRoute =
+        router().route(player.p.x, player.p.z, destination.x, destination.z) || customRoute;
+      lastRecalc = performance.now();
+    }
+    let angle, dist, turn, accent;
+    if (offRoute) {
+      angle = g.rejoin; dist = round(g.off) + " m"; turn = "Recalcul…"; accent = "#ff9f43";
+    } else if (g.arrival) {
+      angle = g.goal; dist = round(g.goalDist) + " m";
+      turn = g.goalDist < 30 ? "Arrivée" : "Tout droit"; accent = "#7df0a8";
+    } else {
+      const a = g.turn; angle = a; dist = round(g.distance) + " m";
+      turn = Math.abs(a) > 2.3 ? "Demi-tour"
+        : a > 0 ? (a > 0.9 ? "Serrez à droite" : "À droite")
+        : (a < -0.9 ? "Serrez à gauche" : "À gauche");
+      accent = "#ffea6e";
+    }
+    gpsEl.hidden = false;
+    gps.clearRect(0, 0, 300, 72);
+    gps.beginPath();
+    if (gps.roundRect) gps.roundRect(1, 1, 298, 70, 14);
+    else gps.rect(1, 1, 298, 70);
+    gps.fillStyle = "rgba(7,17,26,.86)";
+    gps.fill();
+    gps.lineWidth = 2;
+    gps.strokeStyle = "rgba(255,255,255,.12)";
+    gps.stroke();
+    navArrow(gps, 40, 37, 21, angle, accent);
+    gps.textAlign = "left";
+    gps.textBaseline = "alphabetic";
+    gps.fillStyle = "#eef6fc";
+    gps.font = "bold 32px Arial";
+    gps.fillText(dist, 78, 37);
+    gps.fillStyle = accent;
+    gps.font = "600 17px Arial";
+    gps.fillText(turn, 78, 60);
+  }
   function pins(ctx, large, yaw = 0) {
     const { h, heroes, mission, alarm } = game;
-    const route = mission.route(h);
+    const route = activeRoute()?.route || [];
     if (route.length) {
       ctx.save();
       ctx.beginPath();
@@ -88,8 +247,12 @@ export function ui(chart, game, travel) {
         );
     const g = mission.goal(h);
     if (g) pin(g.x, g.z, "#ffdf69", "◆", large ? 19 : 15);
+    else if (destination)
+      pin(destination.x, destination.z, "#8fd3ff", "◆", large ? 19 : 15);
   }
-  function atlas() {
+  // Dessine le plan selon le zoom/déplacement courant (appelé à chaque interaction).
+  function renderPlan() {
+    plan.setTransform(scale, 0, 0, scale, panX, panY);
     plan.fillStyle = "#266984";
     plan.fillRect(0, 0, 1800, 1000);
     plan.drawImage(chart, 0, 0, 1800, 1000);
@@ -108,6 +271,12 @@ export function ui(chart, game, travel) {
       plan.fillText(name, tx, 7 + ty);
     });
     pins(plan, true);
+    plan.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  function atlas() {
+    scale = 1;
+    panX = panY = 0;
+    renderPlan();
     const disabled = Boolean(
       game.h.car || game.h.stars || game.mission.active >= 0,
     );
@@ -115,8 +284,8 @@ export function ui(chart, game, travel) {
       .querySelectorAll("nav button")
       .forEach((b) => (b.disabled = disabled));
     el("legend").textContent = real
-      ? "Monaco · OpenStreetMap   /   AX Axel · AL Alexander · AK Akira   /   Voyage rapide à pied, sans recherche"
-      : "AX Axel  /  AL Alexander  /  AK Akira　 •　 1 Livraison express　 2 Grand tour　 3 Les trois clés　 •　 " +
+      ? "Monaco · OpenStreetMap　•　Molette : zoom · glisser : déplacer · clic : destination GPS"
+      : "Molette : zoom · glisser · clic : destination GPS　•　1 Livraison express　2 Grand tour　3 Les trois clés　•　" +
         (disabled
           ? "Voyage indisponible en véhicule, en mission ou en poursuite"
           : "Voyage rapide ↓");
@@ -245,6 +414,7 @@ export function ui(chart, game, travel) {
     radar.lineWidth = 4;
     radar.strokeStyle = "white";
     radar.stroke();
+    navBanner(player, yaw);
   }
-  return { draw, atlas };
+  return { draw, atlas, setDestination, clearDestination };
 }

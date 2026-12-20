@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mirrorGlass } from "./retroviseurs.js";
 import { steeringWheel } from "./volant.js";
+import { instrumentSurfaces } from "./combine.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "meshoptimizer/meshopt_decoder.module.js";
@@ -10,6 +11,15 @@ import turbo from "../assets/voitures/turbo.glb";
 import golf from "../assets/voitures/golf.glb";
 import amr23 from "../assets/voitures/amr23.glb";
 
+import crestUrl from "../assets/voitures/ecusson-930.png";
+let crest;
+function porscheCrest() {
+  if (!crest) {
+    crest = new T.TextureLoader().load(crestUrl);
+    crest.colorSpace = T.SRGBColorSpace;
+  }
+  return crest;
+}
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const files = {gt3,turbo,golf,amr23}, loaded = new Map();
 function load(spec) {
@@ -55,14 +65,20 @@ function load(spec) {
 
 function install(v,model,spec) {
   if(v.detailed) {
-    v.detailed.traverse(obj=>{if(obj.userData.steeringGeometry || obj.userData.mirrorGeometry) obj.geometry.dispose();
-      if(obj.userData.steeringMaterial) obj.material.dispose();});
+    v.detailed.traverse(obj=>{if(obj.userData.steeringGeometry || obj.userData.mirrorGeometry || obj.userData.instrumentGeometry) obj.geometry.dispose();
+      if(obj.userData.steeringMaterial || obj.userData.instrumentMaterial) {
+        obj.material.bumpMap?.dispose();
+        obj.material.dispose();
+      }});
     v.root.remove(v.detailed);
   }
   for(const {interior} of v.cockpitTrim || []) interior.dispose();
   v.detailed=model.clone();
   v.loadedSpec=spec;
-  v.steeringWheel=steeringWheel(v.detailed,spec.id);
+  v.steeringWheel=steeringWheel(v.detailed,spec.id,spec.id==="turbo" ? porscheCrest() : null);
+  const cluster=instrumentSurfaces(v.detailed,spec.id);
+  v.instrumentFaces=cluster.faces;
+  v.instrumentNeedles=cluster.hide;
   v.mirrorGlass=mirrorGlass(v.detailed,spec.id);
   v.hubs=[1,2,3,4].map(i=>v.detailed.getObjectByName("Roue"+i));
   v.cockpitGlass=[];
@@ -209,6 +225,8 @@ export function garage(renderer,cityScene,cars){
         for(const {obj,original,interior} of v.cockpitTrim || []) obj.material=v===inside ? interior : original;
         if(v.detailed) v.detailed.visible=use;
         if(!use) continue;
+        for(const face of v.instrumentFaces) face.visible=v===inside;
+        for(const needle of v.instrumentNeedles) needle.visible=v!==inside;
         v.steeringWheel.rotation.z = (v.wheelAngle ?? v.steer*.34)*(v.spec.id === "amr23" ? 3.2 : 5.2);
         for(const hub of v.hubs) {
           hub.rotation.set((v.travelled||0)/hub.userData.radius,hub.position.z<0?(v.ai || !v.driver ? v.steer*.34 : (v.wheelAngle ?? v.steer*.34)):0,0,"YXZ");

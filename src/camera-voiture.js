@@ -1,10 +1,13 @@
 import * as T from "three";
 
+// Regard légèrement abaissé pour cadrer la route, le combiné et le volant.
+export const driverPitch = .12;
+
 // Positions des yeux dans les repères des quatre GLB (avant vers −Z).
 const eyes = {
-  gt3: [-.345,1.10,.08],
-  turbo: [-.34,1.08,.16],
-  golf: [-.36,1.17,.06],
+  gt3: [-.344,1.055,.15],
+  turbo: [-.30,1.03,.16],
+  golf: [-.35,1.10,.10],
   amr23: [0,1.04,.04],
 };
 export function driverEye(v) {

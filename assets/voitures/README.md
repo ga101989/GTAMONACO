@@ -16,3 +16,5 @@ Riviera a adapté les dimensions et les axes des maillages, séparé les roues, 
 L’habitacle de la 930 a reçu des sièges en cuir plissé, des appuis-tête, une banquette arrière, des panneaux de portes, des ceintures et une console créés pour Riviera. Le grain du cuir est une texture normale procédurale originale. Le script `interieur-930.mjs` reconstruit ces ajouts dans le GLB optimisé.
 
 Le jeu conserve les crédits dans les métadonnées de chaque scène et les affiche dans le garage. Les noms et logos de marques appartiennent à leurs titulaires.
+
+L’écusson du volant de la 930 est extrait de la texture du modèle GT3 RS de Black Snow (CC BY 4.0), redressé, détouré et redimensionné.

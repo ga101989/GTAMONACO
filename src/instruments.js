@@ -1,4 +1,5 @@
 import * as T from "three";
+import { turboDials, golfDials, formulaDials, gt3Dials } from "./cadrans.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { driverEye } from "./camera-voiture.js";
 import { engineProfile } from "./moteur.js";
@@ -50,17 +51,24 @@ export function instruments(radar) {
     ctx.stroke();
   }
   let previous;
-  function paint(car,night) {
+  function paint(car,night,hour) {
     const profile = engineProfile(car);
     const speed = Math.round(Math.abs(car.speed)*3.6);
     const rpm = Math.round((car.engine?.rpm ?? profile.idle)/50)*50;
     const gear = car.engine?.gear ?? 1;
     screen.material.color.setScalar(1-.42*night);
-    const key = [car.spec?.id,speed,rpm,gear].join("/");
+    const id=car.spec?.id, boost=Math.round((car.engine?.boost ?? 0)*100)/100;
+    const key = [id,speed,rpm,gear,night>.4,id==="turbo" ? Math.floor(hour*60) : 0,boost,car.instrumentFaces?.length ?? 0].join("/");
     if (previous === key) return;
     previous = key;
 
 
+    const draw={turbo:turboDials,golf:golfDials,amr23:formulaDials,gt3:car.instrumentFaces?.length ? gt3Dials : null}[id];
+    if(draw) {
+      draw(ctx,{speed,rpm,gear,boost:profile.turbo ? boost/profile.turbo : 0,hour,night:night>.4,limit:profile.limit});
+      texture.needsUpdate=true;
+      return;
+    }
     const red = "#ff483e", white = "#f4faff", grey = "#a9becb";
     ctx.clearRect(0,0,960,300);
     function gauge(x,radius,value,maximum,title,redline=false) {
@@ -96,21 +104,9 @@ export function instruments(radar) {
     ctx.fillStyle="#11191b";
     ctx.fillRect(738,190,94,58);
     label(gear<0 ? "R" : gear,785,221,42,white);
-    if(car.spec?.id === "amr23") {
-      ctx.fillStyle="#090f12";
-      ctx.fillRect(0,0,960,300);
-      label(speed,230,164,132,white);
-      label("km/h",230,263,28,grey);
-      label(gear<0 ? "R" : gear,690,164,148,"#55edc0");
-      label(rpm+" tr/min",690,263,30,white);
-      for(let i=0;i<16;i++) {
-        ctx.fillStyle=rpm/profile.limit>.45+i*.033 ? (i>11 ? red : "#55edc0") : "#253333";
-        ctx.fillRect(30+i*57,16,44,18);
-      }
-    }
     texture.needsUpdate = true;
   }
-  return (car,night,aspect,redraw) => {
+  return (car,night,aspect,redraw,hour=12) => {
     const gps = car && car.type!==2 && car.spec?.id!=="amr23" && aspect>=1.55;
     radar.hidden = Boolean(gps);
     if (!gps) navigation.removeFromParent();
@@ -118,13 +114,24 @@ export function instruments(radar) {
       panel.removeFromParent();
       return;
     }
-    if (panel.parent!==car.root) car.root.add(panel);
+    const embedded=car.instrumentFaces?.length>0;
+    if(embedded) {
+      panel.removeFromParent();
+      for(const face of car.instrumentFaces) {
+        const material=face.material;
+        if(material.map!==texture) {
+          material.map=material.emissiveMap=texture;
+          material.needsUpdate=true;
+        }
+        material.emissiveIntensity=.12+.60*night;
+      }
+    } else if (panel.parent!==car.root) car.root.add(panel);
     const [x,y,z] = driverEye(car);
     const mounting = {
       gt3:[-.34,.89,-.405,.43,.135],
-      turbo:[-.34,.81,-.37,.43,.135],
-      golf:[-.36,.935,-.49,.38,.119],
-      amr23:[0,.76,-.48,.21,.066],
+      turbo:[-.296,.855,-.43,.52,.163],
+      golf:[-.35,.925,-.49,.43,.134],
+      amr23:[0,.76,-.48,.23,.072],
     }[car.spec?.id] || [x,y-.275,z-.57,.40,.125];
     panel.position.set(...mounting.slice(0,3));
     panel.scale.set(mounting[3],mounting[4],1);
@@ -133,10 +140,11 @@ export function instruments(radar) {
         car.root.add(navigation);
         map.needsUpdate = true;
       }
-      navigation.position.set(x+.29,y-.19,z-.385);
+      const gpsMount={gt3:[-.055,.91,-.305],turbo:[-.05,.89,-.225],golf:[-.07,.98,-.325]}[car.spec?.id];
+      navigation.position.set(...(gpsMount || [x+.29,y-.19,z-.385]));
       if (redraw) map.needsUpdate = true;
       display.material.color.setScalar(.9-.50*night);
     }
-    paint(car,night);
+    paint(car,night,hour);
   };
 }

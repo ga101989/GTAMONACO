@@ -555,38 +555,36 @@ aside a {
 #backPortrait {z-index:1}
 #galleryStatus {position:absolute; top:48%; width:100%; text-align:center; pointer-events:none}
 
-/* Tableau de bord digital : régime et rapport issus de la simulation moteur. */
+/* Compteur de poursuite, compte-tours anguleux et lecture numérique. */
 #speed {
-  width: clamp(180px, 22vw, 290px);
-  padding: 14px 16px 12px;
-  font: 600 13px Arial, sans-serif;
-  text-align: left;
-  white-space: normal;
-  background: linear-gradient(145deg,#153346f5,#06141cf5);
-  border: 1px solid #9bb9cb45;
-  border-top: 2px solid #ffdc91;
-  border-radius: 9px;
-  font-variant-numeric: tabular-nums;
+  width:clamp(230px,24vw,330px);
+  aspect-ratio:12/5;
+  padding:0;
+  bottom:calc(5% + 65px);
+  background:linear-gradient(145deg,#153346f5,#06141cf5);
+  border:1px solid #9bb9cb45;
+  border-radius:10px;
+  box-shadow:0 6px 20px #0005;
+  font:600 13px Arial,sans-serif;
+  text-align:left;
+  white-space:normal;
+  font-variant-numeric:tabular-nums;
+  filter:drop-shadow(0 3px 6px #000b);
 }
 #speed[hidden] {display:none}
-#vehicleName {font-size:10px; text-transform:uppercase; color:#ffdc91; letter-spacing:.12em}
-.speedReadings {display:flex; align-items:center; justify-content:space-between; margin:9px 0 12px}
-.speedValue {display:flex; align-items:baseline; gap:5px}
-#speedNumber {font:bold clamp(36px,4.7vw,65px)/.95 Arial,sans-serif; letter-spacing:-.07em}
-.speedValue small,.gearValue small {color:#b4cad8; font-size:10px}
-.gearValue {border-left:1px solid #789dad60; padding-left:12px; text-align:center}
-.gearValue small {display:block; font-size:9px; letter-spacing:.1em}
-#gearNumber {display:block; font-size:34px; line-height:1.04; color:#ffdc91}
-.rpmReadings,.rpmScale {display:flex; justify-content:space-between; color:#bed1dc; font-size:9px; letter-spacing:.055em}
-#rpmNumber {color:#fff; font-size:11px; letter-spacing:0}
-.rpmTrack {height:7px; background:#345465; position:relative; margin:6px 0; border-radius:2px; overflow:hidden}
-#rpmFill {height:100%; background:#ffdf9a; transition:width 80ms linear}
-.rpmRedline {position:absolute; right:0; top:0; height:100%; width:12%; border-left:1px solid #fff3; background:repeating-linear-gradient(120deg,#ef5c55 0 2px,transparent 2px 5px)}
-.redline #rpmFill {background:#f36b57}
-.redline #rpmNumber {color:#ff8b79}
-@media (max-width:980px) {
-  #speed {bottom:5%; padding:11px 12px}
-  #gearNumber {font-size:28px}
+#exteriorTach {position:absolute;inset:0;width:100%;height:100%}
+#vehicleName {position:absolute;left:34%;right:5%;bottom:0;font-size:clamp(8px,.85vw,11px);text-transform:uppercase;letter-spacing:.08em;color:#a8becb;text-align:right}
+.speedValue {position:absolute;left:56%;top:41%;width:36%;text-align:center}
+#speedNumber {display:block;font:italic 800 clamp(28px,3.4vw,47px)/.95 Arial,sans-serif;letter-spacing:-.055em;color:#f5fbff}
+.speedValue small {display:block;font-size:clamp(9px,.8vw,11px);color:#e2edf2;margin-top:3px}
+.gearValue {position:absolute;left:29%;top:50%;width:18%;text-align:center}
+#gearNumber {display:block;font:italic 700 clamp(20px,2vw,28px)/1 Arial,sans-serif;color:#81d9ec}
+.gearValue small {display:block;margin-top:3px;font-size:8px;letter-spacing:.12em;color:#9eb8c7}
+#rpmNumber {position:absolute;left:31%;bottom:15%;font:9px Arial,sans-serif;color:#9eb8c7}
+.redline #rpmNumber,.redline #gearNumber {color:#ff6581}
+@media (max-width:600px) {
+  #speed {width:225px;right:2%;bottom:112px}
+  #rpmNumber {font-size:9px}
 }
 
 .cockpit #speed, .cockpit #help {display:none}

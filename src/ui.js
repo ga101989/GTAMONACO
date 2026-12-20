@@ -4,7 +4,9 @@ export const el = (id) => document.getElementById(id);
 import { jobs } from "./missions.js";
 import { engineProfile } from "./moteur.js";
 import { dist, names } from "./vehicules.js";
+import { exteriorTachometer } from "./compteur-exterieur.js";
 export function ui(chart, game, travel) {
+  const drawTachometer=exteriorTachometer(el("exteriorTach"));
   const places = real ? spots : storyPlaces,
     sx = real ? 1800 / 4096 : 2,
     sz = real ? 1000 / 2048 : 2;
@@ -158,10 +160,8 @@ export function ui(chart, game, travel) {
       el("speedNumber").textContent = Math.round(Math.abs(car.speed) * 3.6);
       el("gearNumber").textContent = gear < 0 ? "R" : car.type === 2 ? "D" : gear;
       el("rpmNumber").textContent = Math.round(rpm/100)*100 + " tr/min";
-      el("rpmFill").style.width = Math.min(100,rpm/profile.limit*100) + "%";
+      drawTachometer(rpm,profile.limit);
       el("speed").classList.toggle("redline",rpm > profile.limit*.88);
-      el("rpmMiddle").textContent = profile.limit/2000 + "k";
-      el("rpmLimit").textContent = profile.limit/1000 + "k";
     }
     const g = mission.goal(player),
       n = mission.nearest(player),

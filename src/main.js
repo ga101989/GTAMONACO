@@ -8,7 +8,7 @@ import asphalt from "../assets/rue/asphalt_02_diff_1k.jpg";
 import { mirrors } from "./retroviseurs.js";
 import { instruments } from "./instruments.js";
 import { garage } from "./garage.js";
-import { cockpit, driverCamera } from "./camera-voiture.js";
+import { cockpit, driverCamera, driverPitch } from "./camera-voiture.js";
 import { equip } from "./parc.js";
 import { survol } from "./survol.js";
 import { atlas3d } from "./atlas3d.js";
@@ -112,7 +112,7 @@ let player = run.h,
   muted = false,
   inside = false,
   lookYaw = 0,
-  lookPitch = .06;
+  lookPitch = driverPitch;
 const lights = [];
 for (let i = 0; i < 4; i++) {
   const light = new T.PointLight(0xffac55, 0, 31, 1.5);
@@ -407,7 +407,7 @@ addEventListener("keydown", (e) => {
     inside = !inside;
     if (inside) camera.fov = 72;
     lookYaw = 0;
-    lookPitch = .06;
+    lookPitch = driverPitch;
     yaw = player.car.yaw;
     pitch = .25;
     manual = 0;
@@ -468,7 +468,7 @@ function follow(dt) {
   manual -= dt;
   if (inside && manual <= 0) {
     lookYaw *= Math.exp(-5*dt);
-    lookPitch += (.06-lookPitch)*(1-Math.exp(-4*dt));
+    lookPitch += (driverPitch-lookPitch)*(1-Math.exp(-4*dt));
   }
   if (v && !inside && manual <= 0) {
     yaw += delta(v.yaw - yaw) * (1 - Math.exp(-7 * dt));
@@ -599,7 +599,7 @@ function frame(now) {
   const viewedCar = state === "play" && inside ? player.car : null;
   showroom?.update(camera,night,viewedCar);
   fallbackCockpit?.update(viewedCar);
-  updateInstruments?.(viewedCar,night,camera.aspect,redraw);
+  updateInstruments?.(viewedCar,night,camera.aspect,redraw,hour);
   el("hud").classList.toggle("cockpit",Boolean(viewedCar && viewedCar.type!==2));
   crowd?.(camera,dt);
   if (buildings?.update(canvas.width,canvas.height)) sun.shadow.needsUpdate=true;

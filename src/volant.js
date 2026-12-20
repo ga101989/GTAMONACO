@@ -54,7 +54,7 @@ function wheelTriangles(geometry,transform,bounds,id) {
   return {moving,fixed};
 }
 
-export function steeringWheel(model,id) {
+export function steeringWheel(model,id,crest=null) {
   const mount=mounts[id];
   model.updateMatrixWorld(true);
   const modelInverse=model.matrixWorld.clone().invert();
@@ -101,7 +101,7 @@ export function steeringWheel(model,id) {
     mesh.geometry.setIndex(fixed);
   }
   if(id==="golf") {
-    pivot.position.y=.95;
+    pivot.position.y=.91;
     pivot.scale.setScalar(.90);
     for(const child of pivot.children) child.visible=false;
     const leather=new T.MeshStandardMaterial({color:0x151719,roughness:.72,metalness:.02});
@@ -133,31 +133,103 @@ export function steeringWheel(model,id) {
     add(new RoundedBoxGeometry(.108,.105,.052,4,.024),leather,0,-.009,.020);
     add(new T.CylinderGeometry(.022,.022,.006,32).rotateX(Math.PI/2),aluminum,0,-.006,.049);
     add(new T.CylinderGeometry(.017,.017,.007,32).rotateX(Math.PI/2),leather,0,-.006,.053);
-    // Repère du centre sur le moyeu, solidaire du volant.
-    for(const side of [-1,1]) {
-      const bar=add(new T.BoxGeometry(.003,.019,.002),aluminum,side*.005,-.006,.058);
-      bar.rotation.z=side*.45;
+    // Émail sombre, cercle et monogramme VW en relief.
+    const chrome=new T.MeshStandardMaterial({color:0xe9edf0,metalness:.65,roughness:.27});
+    add(new T.TorusGeometry(.0164,.0013,8,48),chrome,0,-.006,.058);
+    for(const [x1,y1,x2,y2] of [
+      [-.008,.014,0,.001],[0,.001,.008,.014],
+      [-.015,.007,-.008,-.012],[-.008,-.012,0,-.001],
+      [0,-.001,.008,-.012],[.008,-.012,.015,.007]
+    ]) {
+      const strip=add(new T.BoxGeometry(.0025,Math.hypot(x2-x1,y2-y1),.0014),
+        chrome,(x1+x2)/2,(y1+y2)/2-.006,.058);
+      strip.rotation.z=-Math.atan2(x2-x1,y2-y1);
     }
+    // Une seule géométrie instanciée pour la couture rouge, y compris au méplat.
+    const stitches=new T.InstancedMesh(new T.CapsuleGeometry(.0007,.003,2,4),red,112);
+    stitches.userData={steeringGeometry:true,steeringAddition:true};
+    const stitch=new T.Object3D();
+    for(let i=0;i<stitches.count;i++) {
+      const angle=i*2*Math.PI/stitches.count;
+      const y=.157*Math.sin(angle);
+      stitch.position.set(.157*Math.cos(angle),y<-.135 ? -.135+(y+.135)*.35 : y,.0197);
+      stitch.rotation.z=angle-.35;
+      stitch.updateMatrix();
+      stitches.setMatrixAt(i,stitch.matrix);
+    }
+    pivot.add(stitches);
   }
   if(id==="turbo") {
-    // La 930 fournie contient uniquement la partie haute de la jante.
-    // Compléter le volant pour que chaque angle conserve une forme continue.
-    const material=pivot.children[0].material;
     for(const child of pivot.children) child.visible=false;
-    pivot.position.set(-.296,.83,-.20);
-    function add(geometry) {
+    pivot.position.set(-.296,.82,-.28);
+    const suede=new T.MeshStandardMaterial({color:0x242321,roughness:.98,metalness:0});
+    const leather=new T.MeshStandardMaterial({color:0x111314,roughness:.79,metalness:.01});
+    const metal=new T.MeshStandardMaterial({color:0xaeb4b8,roughness:.38,metalness:.85});
+    const thread=new T.MeshStandardMaterial({color:0x66615a,roughness:1});
+    // Grain fin de la suédine, généré une seule fois à l'installation du volant.
+    const grain=new Uint8Array(128*128*4);
+    let seed=930;
+    for(let i=0;i<grain.length;i+=4) {
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const value=100+(seed>>>24)%55;
+      grain.set([value,value,value,255],i);
+    }
+    const bump=new T.DataTexture(grain,128,128);
+    bump.wrapS=bump.wrapT=T.RepeatWrapping;
+    bump.repeat.set(16,3);
+    bump.needsUpdate=true;
+    suede.bumpMap=bump;
+    suede.bumpScale=.00018;
+    function add(geometry,material,x=0,y=0,z=0) {
       const mesh=new T.Mesh(geometry,material);
-      mesh.userData={steeringGeometry:true,steeringAddition:true};
+      mesh.position.set(x,y,z);
+      mesh.userData={steeringGeometry:true,steeringAddition:true,steeringMaterial:true};
       pivot.add(mesh);
       return mesh;
     }
-    add(new T.TorusGeometry(.176,.018,10,48));
-    add(new T.CylinderGeometry(.055,.055,.048,24).rotateX(Math.PI/2));
-    for(const angle of [0,Math.PI,Math.PI*1.5]) {
-      const spoke=add(new T.BoxGeometry(.145,.033,.024));
-      spoke.position.set(Math.cos(angle)*.10,Math.sin(angle)*.10,-.005);
+    add(new T.TorusGeometry(.176,.021,20,112),suede);
+    // Branches évidées avec épaisseur et bords biseautés.
+    const branch=new T.Shape();
+    branch.moveTo(.052,-.030);
+    branch.quadraticCurveTo(.115,-.024,.166,-.027);
+    branch.lineTo(.166,.027);
+    branch.quadraticCurveTo(.115,.024,.052,.030);
+    branch.closePath();
+    const opening=new T.Path();
+    opening.moveTo(.099,-.010);
+    opening.lineTo(.099,.010);
+    opening.quadraticCurveTo(.122,.013,.145,.011);
+    opening.lineTo(.145,-.011);
+    opening.quadraticCurveTo(.122,-.013,.099,-.010);
+    branch.holes.push(opening);
+    for(const angle of [0,Math.PI,-Math.PI/2]) {
+      const spoke=add(new T.ExtrudeGeometry(branch,{
+        depth:.008,bevelEnabled:true,bevelSize:.002,bevelThickness:.002,
+        bevelSegments:3,curveSegments:16
+      }),metal,0,0,-.004);
       spoke.rotation.z=angle;
     }
+    add(new T.CylinderGeometry(.076,.070,.031,80).rotateX(Math.PI/2),leather,0,0,.013);
+    add(new T.TorusGeometry(.075,.0023,10,80),metal,0,0,.030);
+    add(new T.CylinderGeometry(.071,.071,.009,80).rotateX(Math.PI/2),leather,0,0,.032);
+    add(new T.TorusGeometry(.060,.0011,8,80),leather,0,0,.037);
+    if(crest) {
+      const badgeMaterial=new T.MeshStandardMaterial({
+        map:crest,alphaTest:.45,roughness:.38,metalness:.18
+      });
+      add(new T.PlaneGeometry(.028,.040),badgeMaterial,0,0,.038);
+    }
+    const stitches=new T.InstancedMesh(new T.CapsuleGeometry(.00045,.002,2,4),thread,128);
+    stitches.userData={steeringGeometry:true,steeringAddition:true,steeringMaterial:true};
+    const stitch=new T.Object3D();
+    for(let i=0;i<stitches.count;i++) {
+      const angle=i*2*Math.PI/stitches.count;
+      stitch.position.set(.163*Math.cos(angle),.163*Math.sin(angle),.016);
+      stitch.rotation.z=angle-.4;
+      stitch.updateMatrix();
+      stitches.setMatrixAt(i,stitch.matrix);
+    }
+    pivot.add(stitches);
   }
   return pivot;
 }

@@ -14,7 +14,7 @@ const out = await build({
       }));
     },
   }],
-  loader: { ".glb": "base64", ".jpg": "dataurl", ".mp3": "dataurl" },
+  loader: { ".glb": "base64", ".jpg": "dataurl", ".png": "dataurl", ".mp3": "dataurl" },
   minify: true,
   write: false,
   outdir: "out",

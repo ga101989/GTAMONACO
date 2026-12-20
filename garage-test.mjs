@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { NodeIO, getBounds } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
-import { Scene, PerspectiveCamera, Vector3, Group, Mesh, BufferGeometry, BufferAttribute, Matrix4, MeshBasicMaterial, Box3 } from "three";
+import { Scene, PerspectiveCamera, Vector3, Group, Mesh, BufferGeometry, BufferAttribute, Matrix4, MeshBasicMaterial, Box3, Raycaster } from "three";
 import { mirrorGlass } from "./src/retroviseurs.js";
 import { steeringWheel } from "./src/volant.js";
+import { instrumentSurfaces } from "./src/combine.js";
 import { parc, equip } from "./src/parc.js";
 import { driverEye, driverCamera, cockpit } from "./src/camera-voiture.js";
 import { vehicle, drive, pose } from "./src/vehicules.js";
@@ -65,6 +66,25 @@ for(const [i,spec] of parc.entries()){
   let remaining=0;
   model.traverse(obj=>{if(obj.isMesh && !obj.userData.steeringAddition) remaining+=(obj.geometry.index?.count ?? obj.geometry.getAttribute("position").count)/3;});
   assert.equal(remaining,triangleCount,spec.id+" : triangles conservés");
+  const cluster=instrumentSurfaces(model,spec.id);
+  assert.equal(cluster.faces.length,{gt3:2,turbo:5,golf:1,amr23:0}[spec.id],spec.id+" : logements des instruments");
+  for(const face of cluster.faces) {
+    assert(!face.visible,spec.id+" : affichage dynamique réservé à la vue intérieure");
+    for(const name of ["position","normal","uv"])assert(face.geometry.getAttribute(name).array.every(Number.isFinite),spec.id+" : surface finie");
+    assert(face.material.depthTest,spec.id+" : profondeur du logement conservée");
+  }
+  if(spec.id==="golf") assert.equal(cluster.faces[0].geometry.getAttribute("position").count,18,"Golf : seulement les deux faces et l’écran central");
+  if(spec.id==="turbo") {
+    model.updateMatrixWorld(true);
+    const dash=[];
+    model.traverse(o=>{if(o.isMesh && o.parent!==steering && /^(black|930_plastics)$/.test(o.material.name))dash.push(o);});
+    const eye=new Vector3(...driverEye({spec}));
+    for(const face of cluster.faces) {
+      const target=face.getWorldPosition(new Vector3());
+      const ray=new Raycaster(eye,target.clone().sub(eye).normalize(),0,eye.distanceTo(target)-.001);
+      assert.equal(ray.intersectObjects(dash,false).length,0,"930 : le tableau de bord ne traverse pas les cadrans");
+    }
+  }
   if(spec.id==="turbo") {
     const interior=doc.getRoot().listNodes().find(node=>node.getName()==="Habitacle 930");
     assert(interior,"930 : habitacle intégré au GLB");

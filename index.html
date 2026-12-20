@@ -17,14 +17,11 @@
       <div id="job"></div>
       <div id="tip"></div>
       <div id="speed" hidden aria-label="Tableau de bord">
+        <canvas id="exteriorTach" width="720" height="300" aria-hidden="true"></canvas>
         <div id="vehicleName"></div>
-        <div class="speedReadings">
-          <div class="speedValue"><span id="speedNumber">0</span><small>km/h</small></div>
-          <div class="gearValue"><small>RAPPORT</small><span id="gearNumber">1</span></div>
-        </div>
-        <div class="rpmReadings"><span>RÉGIME MOTEUR</span><span id="rpmNumber">0 tr/min</span></div>
-        <div class="rpmTrack"><div id="rpmFill"></div><div class="rpmRedline"></div></div>
-        <div class="rpmScale"><span>0</span><span id="rpmMiddle"></span><span id="rpmLimit"></span></div>
+        <div class="speedValue"><span id="speedNumber">0</span><small>km/h</small></div>
+        <div class="gearValue"><span id="gearNumber">1</span><small>RAPPORT</small></div>
+        <div id="rpmNumber">0 tr/min</div>
       </div>
       <div id="switch"></div>
       <div id="place"></div>

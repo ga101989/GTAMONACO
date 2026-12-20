@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mirrorGlass } from "./retroviseurs.js";
 import { steeringWheel } from "./volant.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -54,7 +55,7 @@ function load(spec) {
 
 function install(v,model,spec) {
   if(v.detailed) {
-    v.detailed.traverse(obj=>{if(obj.userData.steeringGeometry) obj.geometry.dispose();
+    v.detailed.traverse(obj=>{if(obj.userData.steeringGeometry || obj.userData.mirrorGeometry) obj.geometry.dispose();
       if(obj.userData.steeringMaterial) obj.material.dispose();});
     v.root.remove(v.detailed);
   }
@@ -62,6 +63,7 @@ function install(v,model,spec) {
   v.detailed=model.clone();
   v.loadedSpec=spec;
   v.steeringWheel=steeringWheel(v.detailed,spec.id);
+  v.mirrorGlass=mirrorGlass(v.detailed,spec.id);
   v.hubs=[1,2,3,4].map(i=>v.detailed.getObjectByName("Roue"+i));
   v.cockpitGlass=[];
   v.cockpitTrim=[];

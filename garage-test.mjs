@@ -3,6 +3,7 @@ import { NodeIO, getBounds } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
 import { Scene, PerspectiveCamera, Vector3, Group, Mesh, BufferGeometry, BufferAttribute, Matrix4, MeshBasicMaterial, Box3 } from "three";
+import { mirrorGlass } from "./src/retroviseurs.js";
 import { steeringWheel } from "./src/volant.js";
 import { parc, equip } from "./src/parc.js";
 import { driverEye, driverCamera, cockpit } from "./src/camera-voiture.js";
@@ -34,9 +35,19 @@ for(const [i,spec] of parc.entries()){
       if(indices) geometry.setIndex(Array.from(indices.getArray()));
       triangleCount+=(indices?.getCount() ?? positions.getCount())/3;
       const mesh=new Mesh(geometry,new MeshBasicMaterial());
+      mesh.material.name=primitive.getMaterial()?.getName() || "";
       new Matrix4().fromArray(node.getWorldMatrix()).decompose(mesh.position,mesh.quaternion,mesh.scale);
       model.add(mesh);
     }
+  }
+  const glass=mirrorGlass(model,spec.id);
+  assert.equal(glass.filter(Boolean).length,spec.id==="amr23" ? 2 : 3);
+  for(const mirror of glass) {
+    if(!mirror) continue;
+    const positions=mirror.geometry.getAttribute("position");
+    assert(positions.count>=3,spec.id+" : surface réfléchissante trouvée");
+    assert(mirror.geometry.getAttribute("uv").array.every(Number.isFinite));
+    model.remove(mirror);
   }
   const steering=steeringWheel(model,spec.id);
   assert(steering.children.length>0,spec.id+" : volant trouvé");
@@ -54,6 +65,20 @@ for(const [i,spec] of parc.entries()){
   let remaining=0;
   model.traverse(obj=>{if(obj.isMesh && !obj.userData.steeringAddition) remaining+=(obj.geometry.index?.count ?? obj.geometry.getAttribute("position").count)/3;});
   assert.equal(remaining,triangleCount,spec.id+" : triangles conservés");
+  if(spec.id==="turbo") {
+    const interior=doc.getRoot().listNodes().find(node=>node.getName()==="Habitacle 930");
+    assert(interior,"930 : habitacle intégré au GLB");
+    const floor=interior.listChildren().find(node=>node.getName().startsWith("Plancher"));
+    const floorBounds=getBounds(floor);
+    assert(floorBounds.min[2]<-1 && floorBounds.min[1]<.24 && floorBounds.max[1]>.8,"930 : sous-plancher et tablier avant fermés");
+    const bounds=getBounds(interior);
+    assert(bounds.min[1]>.18 && bounds.max[1]<1.25,"930 : sellerie entre plancher et pavillon");
+    assert(bounds.min[0]>-.72 && bounds.max[0]<.72,"930 : garnitures dans l’habitacle");
+    assert(interior.listChildren().some(node=>node.getName().startsWith("Siège conducteur")));
+    assert(interior.listChildren().some(node=>node.getName().startsWith("Siège passager")));
+    const leather=doc.getRoot().listMaterials().find(material=>material.getName()==="930 cuir grainé");
+    assert(leather.getNormalTexture() && leather.getMetallicFactor()===0);
+  }
   const {source} = scene.getExtras();
   assert(source.author.startsWith(spec.artist));
   assert(source.source.startsWith("https://sketchfab.com/3d-models/"));
@@ -65,6 +90,10 @@ for(const [i,spec] of parc.entries()){
     assert(radius>.26 && radius<.43 && Math.abs(y-radius)<.025);
     assert(Math.abs(x)>.65 && Math.abs(z)>.95);
     quadrants.add(Math.sign(x)+","+Math.sign(z));
+    if(spec.id==="turbo") {
+      const bounds=getBounds(hub);
+      assert(bounds.max[0]-bounds.min[0]<.32,"930 : axe du pneu aligné avec l’essieu");
+    }
   }
   assert.equal(quadrants.size,4);
   const old=v.spec;

@@ -5,6 +5,7 @@ import { animateCrowd } from "./pnj.js";
 import { loadAvatars } from "./avatars.js";
 import stone from "../assets/rue/pavement_01_diff_1k.jpg";
 import asphalt from "../assets/rue/asphalt_02_diff_1k.jpg";
+import { mirrors } from "./retroviseurs.js";
 import { instruments } from "./instruments.js";
 import { garage } from "./garage.js";
 import { cockpit, driverCamera } from "./camera-voiture.js";
@@ -180,6 +181,7 @@ function toggleFlight() {
 el("fly").onclick = el("land").onclick = toggleFlight;
 const crowd = gl ? animateCrowd(scene) : null;
 const showroom = gl ? garage(renderer,scene,run.cars) : null;
+const updateMirrors = gl ? mirrors(renderer,scene,sky) : null;
 const updateInstruments = gl ? instruments(el("radar")) : null;
 const fallbackCockpit = gl ? cockpit() : null;
 if(gl) el("help").textContent += "　 I · Caméra";
@@ -601,6 +603,7 @@ function frame(now) {
   el("hud").classList.toggle("cockpit",Boolean(viewedCar && viewedCar.type!==2));
   crowd?.(camera,dt);
   if (buildings?.update(canvas.width,canvas.height)) sun.shadow.needsUpdate=true;
+  updateMirrors?.(viewedCar,now/1000,camera);
   if (gl) renderer.render(scene, camera);
   else renderer.draw(city, run, yaw, state, night, time);
   frames++;

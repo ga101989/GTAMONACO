@@ -40,6 +40,10 @@ En vue conducteur, [instruments.js](../src/instruments.js) affiche la vitesse, l
 
 Les volants sont articulés par [volant.js](../src/volant.js), avec des pivots calibrés pour les quatre GLB. Leur rotation suit le braquage utilisé par la conduite. La sélection utilise les pièces connexes complètes pour éviter les découpes dans la jante. La Golf utilise un volant reconstruit à méplat avec un moyeu arrondi et un repère rouge. La 930 utilise une jante circulaire et trois branches reconstruites, son GLB fournissant une jante partielle. Revoir la sélection des triangles si les modèles sont remplacés.
 
+Les rétroviseurs utilisent [retroviseurs.js](../src/retroviseurs.js). Les faces réfléchissantes sont extraites des GLB et reçoivent des vues arrière inversées horizontalement. En vue conducteur, seules les glaces visibles dans la caméra sont recalculées, au maximum à 20 Hz. Les trois cibles de rendu sont réutilisées entre les voitures. L’AMR23 utilise ses deux rétroviseurs latéraux.
+
+La 930 contient ses sièges et garnitures dans le groupe GLB « Habitacle 930 ». Le script `node interieur-930.mjs` reconstruit cet intérieur noir à partir du GLB optimisé présent dans le dépôt. Les appuis-tête, la sellerie plissée, les coutures, les portes et la console sont intégrés au modèle. Le sous-plancher et le tablier avant ferment les repose-pieds. Les maillages des pneus avant ont été redressés de 18,6° autour de leurs moyeux pour aligner leur axe sur la rotation de roulement. Les surfaces des rétroviseurs conservent leurs repères.
+
 ## God Mode
 
 La touche K et le bouton du menu basculent la police pour les trois personnages, en exploration et en missions. L’activation supprime les étoiles et les patrouilles en cours. Les vols, les collisions et les missions ne déclenchent plus de poursuite tant que le mode est actif. La police est activée au chargement du jeu.

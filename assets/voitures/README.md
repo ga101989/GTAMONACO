@@ -13,4 +13,6 @@ Les quatre GLB adaptés sont distribués sous les licences indiquées ci-dessous
 
 Riviera a adapté les dimensions et les axes des maillages, séparé les roues, simplifié les géométries, compressé les textures en WebP et ajusté certains matériaux et couleurs. Les roues de la monoplace ont été séparées par groupes de triangles. La 911 Turbo a perdu son ombre de studio et sa couche de vernis superposée.
 
+L’habitacle de la 930 a reçu des sièges en cuir plissé, des appuis-tête, une banquette arrière, des panneaux de portes, des ceintures et une console créés pour Riviera. Le grain du cuir est une texture normale procédurale originale. Le script `interieur-930.mjs` reconstruit ces ajouts dans le GLB optimisé.
+
 Le jeu conserve les crédits dans les métadonnées de chaque scène et les affiche dans le garage. Les noms et logos de marques appartiennent à leurs titulaires.

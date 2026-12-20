@@ -7,6 +7,7 @@ import stone from "../assets/rue/pavement_01_diff_1k.jpg";
 import asphalt from "../assets/rue/asphalt_02_diff_1k.jpg";
 import { mirrors } from "./retroviseurs.js";
 import { instruments } from "./instruments.js";
+import { repairVehicle, damagePercent } from "./degats.js";
 import { garage } from "./garage.js";
 import { cockpit, driverCamera, driverPitch } from "./camera-voiture.js";
 import { equip } from "./parc.js";
@@ -241,6 +242,12 @@ function openGarage(){
   document.exitPointerLock();
   menu.hidden=el("hud").hidden=true;
   showroom.open(v);
+  updateRepairStatus();
+}
+function updateRepairStatus(){
+  const percent=damagePercent(garageCar);
+  el("damageStatus").textContent=percent ? "Votre véhicule · "+percent+" % de dégâts · Réparation gratuite" : "Votre véhicule · Carrosserie intacte";
+  el("repairCar").disabled=percent===0;
 }
 function closeGarage(apply){
   if(apply && el("applyCar").disabled) return;
@@ -269,6 +276,12 @@ if(showroom){
   el("garageButton").onclick=openGarage;
   el("backGarage").onclick=()=>closeGarage(false);
   el("applyCar").onclick=()=>closeGarage(true);
+  el("repairCar").onclick=()=>{
+    repairVehicle(garageCar);
+    showroom.refresh();
+    updateRepairStatus();
+    run.notify("Véhicule réparé");
+  };
   el("help").textContent+="　 G · Garage";
 }
 let ignoreUntil = 0;

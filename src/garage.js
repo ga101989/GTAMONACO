@@ -1,4 +1,5 @@
 import * as T from "three";
+import { updateDamage, disposeDamage } from "./degats.js";
 import { mirrorGlass } from "./retroviseurs.js";
 import { steeringWheel } from "./volant.js";
 import { instrumentSurfaces } from "./combine.js";
@@ -65,6 +66,7 @@ function load(spec) {
 
 function install(v,model,spec) {
   if(v.detailed) {
+    disposeDamage(v.detailed);
     v.detailed.traverse(obj=>{if(obj.userData.steeringGeometry || obj.userData.mirrorGeometry || obj.userData.instrumentGeometry) obj.geometry.dispose();
       if(obj.userData.steeringMaterial || obj.userData.instrumentMaterial) {
         obj.material.bumpMap?.dispose();
@@ -139,7 +141,7 @@ export function garage(renderer,cityScene,cars){
   const menu=document.getElementById("garage");
   const select=id=>menu.querySelector("#"+id);
   const options=select("models");
-  let current=0, preview, angle=.85, lastX, lastTurn=0;
+  let current=0, preview, garageVehicle, angle=.85, lastX, lastTurn=0;
   for(const [i,spec] of parc.entries()){
     const b=document.createElement("button");
     b.textContent=spec.name;
@@ -158,12 +160,13 @@ export function garage(renderer,cityScene,cars){
       select(id).textContent="";
       select(id).removeAttribute("href");
     }
-    if(preview) showroom.remove(preview);
+    if(preview) { disposeDamage(preview);showroom.remove(preview); }
     try {
       const template=await load(spec);
       if (current!==i) return;
       preview=template.clone();
       showroom.add(preview);
+      if(garageVehicle?.spec===spec)updateDamage(garageVehicle,preview,spec.id);
       const credit=template.userData.source;
       select("author").href=credit.source;
       select("author").textContent=spec.artist;
@@ -190,10 +193,12 @@ export function garage(renderer,cityScene,cars){
   menu.onlostpointercapture=()=>{lastX=undefined;};
   return {
     open(v) {
+      garageVehicle=v;
       menu.hidden=false;
       angle=.85;
       show(Math.max(0,parc.indexOf(v.spec)));
     },
+    refresh(){if(preview && garageVehicle?.spec===parc[current])updateDamage(garageVehicle,preview);},
     next(step){show((current+step+parc.length)%parc.length);},
     get index(){return current;},
     render(dt){
@@ -226,6 +231,7 @@ export function garage(renderer,cityScene,cars){
         for(const {obj,original,interior} of v.cockpitTrim || []) obj.material=v===inside ? interior : original;
         if(v.detailed) v.detailed.visible=use;
         if(!use) continue;
+        updateDamage(v);
         for(const face of v.instrumentFaces) face.visible=v===inside;
         for(const needle of v.instrumentNeedles) needle.visible=v!==inside;
         v.steeringWheel.rotation.z = (v.wheelAngle ?? v.steer*.34)*(v.spec.id === "amr23" ? 3.2 : 5.2);

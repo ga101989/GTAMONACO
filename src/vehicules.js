@@ -1,3 +1,4 @@
+import { recordDamage } from "./degats.js";
 import { body } from "./carrosseries.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -152,10 +153,12 @@ export function valid(v, city, others = []) {
   return true;
 }
 export function drive(v, dt, keys, city, others, impact) {
+  v.damageCooldown=Math.max(0,(v.damageCooldown || 0)-dt);
   const {dx,dz,yaw,speed}=mouvement(v,dt,keys);
   if (!advance(v, city, others, v.p.x + dx, v.p.z + dz, yaw)) {
     v.heading = v.yaw;
     v.drift = v.skid = 0;
+    recordDamage(v,Math.abs(speed),dx,dz);
     if (speed > 6) impact(speed);
     v.speed *= -0.19;
   }

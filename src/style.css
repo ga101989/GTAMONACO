@@ -609,3 +609,7 @@ aside a {
   padding:7px 12px;
   font-size:12px;
 }
+
+#repairCar {margin:8px;padding:14px 22px}
+#repairCar:disabled {opacity:.45;cursor:default}
+#damageStatus {display:block;margin:5px auto;color:#cfdde2;font-size:12px}

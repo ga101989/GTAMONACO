@@ -50,6 +50,12 @@ Les rétroviseurs utilisent [retroviseurs.js](../src/retroviseurs.js). Les faces
 
 La 930 contient ses sièges et garnitures dans le groupe GLB « Habitacle 930 ». Le script `node interieur-930.mjs` reconstruit cet intérieur noir à partir du GLB optimisé présent dans le dépôt. Les appuis-tête, la sellerie plissée, les coutures, les portes et la console sont intégrés au modèle. Le sous-plancher et le tablier avant ferment les repose-pieds. Les maillages des pneus avant ont été redressés de 18,6° autour de leurs moyeux pour aligner leur axe sur la rotation de roulement. Les surfaces des rétroviseurs conservent leurs repères.
 
+## Dégâts et réparations
+
+Les collisions du joueur à plus de 6 m/s enregistrent des dégâts visuels dans [degats.js](../src/degats.js), avec un délai de 0,8 s entre deux impacts. La direction du déplacement détermine la zone touchée. Les modèles proches reçoivent des rayures projetées, de légers enfoncements et, sur les voitures routières, des optiques assombries et fissurées. Les géométries partagées restent intactes. Les dégâts sont conservés par véhicule et par modèle pendant la session, y compris après un échange au garage.
+
+À l’arrêt, ouvrir G puis « Réparer mon véhicule ». La réparation est gratuite et restaure exactement la géométrie et les optiques d’origine. Les restrictions habituelles du garage s’appliquent en mission et pendant une recherche. Les dégâts n’affectent pas les performances de conduite. [degats-test.mjs](../degats-test.mjs) vérifie l’isolation des modèles, l’accumulation et la restauration.
+
 ## God Mode
 
 La touche K et le bouton du menu basculent la police pour les trois personnages, en exploration et en missions. L’activation supprime les étoiles et les patrouilles en cours. Les vols, les collisions et les missions ne déclenchent plus de poursuite tant que le mode est actif. La police est activée au chargement du jeu.

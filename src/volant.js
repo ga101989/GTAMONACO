@@ -106,54 +106,93 @@ export function steeringWheel(model,id,crest=null) {
     for(const child of pivot.children) child.visible=false;
     const leather=new T.MeshStandardMaterial({color:0x151719,roughness:.72,metalness:.02});
     const aluminum=new T.MeshStandardMaterial({color:0x7d848a,roughness:.35,metalness:.75});
-    const red=new T.MeshStandardMaterial({color:0xc52c33,roughness:.6});
+    const yellow=new T.MeshStandardMaterial({color:0xd9bd3e,roughness:.78});
+    // Éclats de carbone forgé et inclusions dorées, texture propre au volant.
+    const flakes=new Uint8Array(128*128*4);
+    for(let y=0;y<128;y++)for(let x=0;x<128;x++) {
+      const cellX=Math.floor((x+(y%9)*.35)/5),cellY=Math.floor(y/4);
+      const hash=(Math.imul(cellX+47,73856093)^Math.imul(cellY+13,19349663))>>>0;
+      const gold=hash%43===0;
+      const shade=17+hash%44;
+      const offset=(y*128+x)*4;
+      flakes.set(gold ? [181,141,52,255] : [shade,shade+2,shade+3,255],offset);
+    }
+    const carbonMap=new T.DataTexture(flakes,128,128);
+    carbonMap.colorSpace=T.SRGBColorSpace;
+    carbonMap.wrapS=carbonMap.wrapT=T.RepeatWrapping;
+    carbonMap.repeat.set(5,1);
+    carbonMap.needsUpdate=true;
+    const carbon=new T.MeshPhysicalMaterial({
+      map:carbonMap,roughness:.28,metalness:.45,clearcoat:1,clearcoatRoughness:.16
+    });
     function add(geometry,material,x=0,y=0,z=0) {
       const mesh=new T.Mesh(geometry,material);
       mesh.position.set(x,y,z);
       mesh.userData={steeringGeometry:true,steeringAddition:true,steeringMaterial:true};
+      mesh.userData.steeringTexture=material===carbon;
       pivot.add(mesh);
       return mesh;
     }
-    const rim=new T.TorusGeometry(.166,.022,14,80);
-    const positions=rim.getAttribute("position");
-    for(let i=0;i<positions.count;i++) {
-      const y=positions.getY(i);
-      if(y<-.135) positions.setY(i,-.135+(y+.135)*.35);
+    function flatten(geometry) {
+      const positions=geometry.getAttribute("position");
+      for(let i=0;i<positions.count;i++) {
+        const y=positions.getY(i);
+        if(y<-.130)positions.setY(i,-.130+(y+.130)*.22);
+        if(y>.150)positions.setY(i,.150+(y-.150)*.68);
+      }
+      geometry.computeVertexNormals();
+      return geometry;
     }
-    rim.computeVertexNormals();
-    add(rim,leather);
-    add(new T.TorusGeometry(.166,.023,12,8,.09),red).rotation.z=Math.PI/2-.045;
+    add(flatten(new T.TorusGeometry(.166,.024,20,112)),carbon);
+    // Poignées sculptées, séparées des arcs en carbone.
+    for(const angle of [-.68,Math.PI-.68]) {
+      const grip=new T.TorusGeometry(.166,.025,20,48,1.36);
+      grip.rotateZ(angle);
+      add(flatten(grip),leather);
+    }
     for(const side of [-1,1]) {
-      const spoke=add(new RoundedBoxGeometry(.122,.042,.023,2,.006),aluminum,side*.098,-.018,-.008);
+      const spoke=add(new RoundedBoxGeometry(.122,.048,.025,3,.009),
+        carbon,side*.098,-.018,-.008);
       spoke.rotation.z=-side*.13;
-      add(new RoundedBoxGeometry(.062,.035,.025,2,.006),leather,side*.096,-.014,.009);
-      for(const row of [-1,1]) add(new T.BoxGeometry(.016,.004,.002),aluminum,side*.098,row*.008-.014,.023);
+      add(new RoundedBoxGeometry(.066,.031,.027,3,.007),leather,side*.100,-.012,.011);
+      for(const row of [-1,1])
+        add(new RoundedBoxGeometry(.018,.004,.002,2,.001),aluminum,side*.100,row*.008-.012,.026);
     }
-    add(new RoundedBoxGeometry(.048,.11,.025,3,.009),aluminum,0,-.091,-.008);
-    add(new RoundedBoxGeometry(.108,.105,.052,4,.024),leather,0,-.009,.020);
-    add(new T.CylinderGeometry(.022,.022,.006,32).rotateX(Math.PI/2),aluminum,0,-.006,.049);
-    add(new T.CylinderGeometry(.017,.017,.007,32).rotateX(Math.PI/2),leather,0,-.006,.053);
+    add(new RoundedBoxGeometry(.058,.103,.028,3,.010),carbon,0,-.099,-.005);
+    add(new RoundedBoxGeometry(.025,.027,.008,3,.004),aluminum,0,-.122,.013);
+    add(new T.CylinderGeometry(.076,.070,.040,80).rotateX(Math.PI/2),leather,0,-.009,.014);
+    add(new T.TorusGeometry(.071,.0014,8,80),yellow,0,-.009,.035);
+    add(new T.CylinderGeometry(.034,.034,.006,64).rotateX(Math.PI/2),aluminum,0,-.006,.037);
+    add(new T.CylinderGeometry(.030,.030,.007,64).rotateX(Math.PI/2),leather,0,-.006,.041);
+    // Petit insert fumé au sommet du volant.
+    add(new RoundedBoxGeometry(.052,.012,.007,3,.003),leather,0,.165,.025);
     // Émail sombre, cercle et monogramme VW en relief.
     const chrome=new T.MeshStandardMaterial({color:0xe9edf0,metalness:.65,roughness:.27});
-    add(new T.TorusGeometry(.0164,.0013,8,48),chrome,0,-.006,.058);
+    add(new T.TorusGeometry(.025,.0013,8,64),chrome,0,-.006,.058);
     for(const [x1,y1,x2,y2] of [
       [-.008,.014,0,.001],[0,.001,.008,.014],
       [-.015,.007,-.008,-.012],[-.008,-.012,0,-.001],
       [0,-.001,.008,-.012],[.008,-.012,.015,.007]
     ]) {
-      const strip=add(new T.BoxGeometry(.0025,Math.hypot(x2-x1,y2-y1),.0014),
-        chrome,(x1+x2)/2,(y1+y2)/2-.006,.058);
+      const strip=add(new T.BoxGeometry(.0025,Math.hypot(x2-x1,y2-y1)*1.4,.0014),
+        chrome,(x1+x2)*.7,(y1+y2)*.7-.006,.058);
       strip.rotation.z=-Math.atan2(x2-x1,y2-y1);
     }
-    // Une seule géométrie instanciée pour la couture rouge, y compris au méplat.
-    const stitches=new T.InstancedMesh(new T.CapsuleGeometry(.0007,.003,2,4),red,112);
-    stitches.userData={steeringGeometry:true,steeringAddition:true};
+    // Coutures jaunes sur les poignées et autour du coussin central.
+    const stitches=new T.InstancedMesh(new T.CapsuleGeometry(.0006,.0023,2,4),yellow,144);
+    stitches.userData={steeringGeometry:true,steeringAddition:true,steeringMaterial:true};
     const stitch=new T.Object3D();
     for(let i=0;i<stitches.count;i++) {
-      const angle=i*2*Math.PI/stitches.count;
-      const y=.157*Math.sin(angle);
-      stitch.position.set(.157*Math.cos(angle),y<-.135 ? -.135+(y+.135)*.35 : y,.0197);
-      stitch.rotation.z=angle-.35;
+      if(i<64) {
+        const side=i<32 ? 0 : Math.PI;
+        const angle=side-.65+(i%32)/31*1.3;
+        stitch.position.set(.150*Math.cos(angle),.150*Math.sin(angle),.022);
+        stitch.rotation.z=angle-.45;
+      } else {
+        const angle=(i-64)/80*2*Math.PI;
+        stitch.position.set(.068*Math.cos(angle),.068*Math.sin(angle)-.009,.037);
+        stitch.rotation.z=angle-.4;
+      }
       stitch.updateMatrix();
       stitches.setMatrixAt(i,stitch.matrix);
     }

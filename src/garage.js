@@ -68,6 +68,7 @@ function install(v,model,spec) {
     v.detailed.traverse(obj=>{if(obj.userData.steeringGeometry || obj.userData.mirrorGeometry || obj.userData.instrumentGeometry) obj.geometry.dispose();
       if(obj.userData.steeringMaterial || obj.userData.instrumentMaterial) {
         obj.material.bumpMap?.dispose();
+        if(obj.userData.steeringTexture)obj.material.map?.dispose();
         obj.material.dispose();
       }});
     v.root.remove(v.detailed);

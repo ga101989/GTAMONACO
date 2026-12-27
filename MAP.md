@@ -83,7 +83,7 @@ Les cartes placent souvent l'entrée d'un tunnel quelques mètres trop tôt. Le 
 - **Murs et plafond :** le plafond est à 4,90 m. Il ne descend, en pente douce, que sous une rue qui passe au-dessus, et il est plus haut là où deux galeries se rejoignent en pente. Les murs suivent une courbe lissée et portent des panneaux clairs, un soubassement sombre et un liseré rouge.
 - **Tunnel Louis II :** ouvert sur la mer sur environ 200 m, avec un muret et des poteaux ([merlouis.py](pipeline/merlouis.py)). Le terrain et le bas des façades sont retirés devant l'ouverture.
 - **Entrées :** une façade enduite avec une arche bordée de pierre par galerie, un pilier entre deux arches, une balustrade et de la verdure ([portails.py](pipeline/portails.py)). Le modèle est l'entrée du tunnel du Rocher, avenue Albert II. Sous un immeuble ou une rue, seule l'arche est posée.
-- **Double sens :** des balises souples séparent les deux sens. Elles se couchent au passage d'une voiture, puis se relèvent.
+- **Double sens :** des balises rigides séparent les deux sens et arrêtent la voiture. Elles manquent là où deux tunnels jumeaux se rejoignent et ne laisseraient pas la largeur d'une voiture.
 
 ### 5. Élever les bâtiments
 
@@ -169,7 +169,15 @@ Scripts : [14_carte.py](pipeline/14_carte.py), [15_alleger.mjs](pipeline/15_alle
 |---|---|
 | [world.js](app/world.js) | charge la ville et ses matières |
 | [textures.js](app/textures.js) | dessine les textures par calcul : bitume, façades, toits |
-| [visible.js](app/visible.js) | évite de dessiner ce qui est caché |
+| [lumiere.js](app/lumiere.js) | lumière indirecte précalculée : rues étroites plus sombres, couleur renvoyée par les façades |
+| [toits.js](app/toits.js) | génération procédurale : cheminées, climatiseurs, antennes, piscines et panneaux solaires des toits |
+| [herbe.js](app/herbe.js) | génération procédurale : herbe et fleurs des pelouses autour du joueur |
+| [quantifie.js](app/quantifie.js) | maillages compacts (mesh quantization) : positions, textures, normales et couleurs sur 8 ou 16 bits |
+| [reserve.js](app/reserve.js) | réserve d'objets (object pooling) : points des trajectoires, voies et obstacles réutilisés |
+| [moulures.js](app/moulures.js) | trim sheet : corniches, génoises, soubassements, bordures et murets dans une seule feuille |
+| [visible.js](app/visible.js) | évite de dessiner ce que les immeubles et le relief cachent, ou que le brouillard efface |
+| [champ.js](app/champ.js) | n'envoie que ce qui est dans le champ de la caméra, puis demande à la carte graphique ce qui reste caché |
+| [lots.js](app/lots.js) | regroupe les pièces mobiles d'une voiture (roues, jantes, étriers) en un seul ordre de dessin par matière |
 | [rendu.js](app/rendu.js) | ombres, brume, reflets et eau |
 | [zones.js](app/zones.js) | charge les morceaux de ville proches, libère ceux qui s'éloignent |
 | [brume.js](app/brume.js) | brouillard et distance de vue |

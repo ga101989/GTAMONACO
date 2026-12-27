@@ -37,6 +37,9 @@ cd pipeline && PY=../venv/bin/python; $PY 01_download.py && $PY 02_rasters.py &&
 | `degage` | découpe tout ce qui entre dans le gabarit d'un véhicule |
 | `13_voitures` | voitures du trafic : faces invisibles retirées, cinq niveaux de détail (à part, à partir des GLB) |
 | `14_carte` | plan 2D du radar et du menu Pause, grille d'occultation |
+| `22_lumiere` | lumière précalculée : ciel visible et couleur renvoyée, en chaque point de la ville (après `14_carte`) |
+| `23_toits` | équipements des toits, relevés au laser et sur la photo aérienne |
+| `25_herbe` | où pousse l'herbe, et à quelle hauteur |
 | `19_zones.py` | emprise de chaque morceau, lue par `app/zones.js` ; à relancer après `15_alleger.mjs` |
 | `15_alleger.mjs` | maillages allégés et niveaux de détail (`*_l.bin`), les seuls que l'application charge ; à relancer après toute modification des données |
 | `18_personnage` | personnage principal : corps MakeHuman, squelette et animations Mixamo (à part, données incluses dans `personnage/donnees`) |
@@ -112,9 +115,26 @@ Trottoirs : matériau par rue dans `pipeline/trottoirs.py` (`CLAIR` : dalles cla
 
 Fluidité : `app/visible.js` écarte ce que les immeubles et le relief cachent, les arbres choisissent leur détail un par un, les ombres du décor sont gardées en mémoire et la définition de l'image s'ajuste pour viser 60 images par seconde. Le compteur est dans Pause, Réglages. Dans la console, `(await import('/essai.js')).occlusion()` vérifie que rien de visible ne disparaît et `.itineraires()` contrôle le GPS. La carte est dans `app/carte.js`.
 
+Tri de l'image (`app/champ.js`), dans cet ordre : 1. hors champ (frustum culling), chaque morceau est jugé sur sa boîte à chaque image, et les voitures visibles sont rangées en tête de leur lot ; 2. caché (occlusion culling), la carte graphique dit si la boîte d'un morceau donnerait un seul pixel. Un morceau n'est masqué qu'après deux « non », revient au premier « oui », et rien n'est masqué pendant un virage très serré. Ombres, rétroviseurs et reflets ne sont pas concernés. Regroupement (draw call batching) : roues des voitures (`app/lots.js`), massifs d'arbres lointains (`arbresProches` dans `app/world.js`), lots de trafic vides ignorés. Pour comparer, dans la console : `(await import('/champ.js')).champ.on = false` coupe tout le tri, `.occlusion.on = false` seulement le point 2.
+
 Brouillard et distance de vue (`app/brume.js`) : `REGLAGE.sol` est la distance, en mètres, où le décor se fond dans le ciel en voiture et à pied ; au-delà, rien n'est dessiné (`trier` dans `app/visible.js`). Plus petit = plus de brouillard et moins de calcul. En survol, la portée suit le recul de la caméra. 
 
-Qualité graphique (`app/qualite.js`, menu Pause, onglet Graphismes) : quatre niveaux, Low, Mid, High (par défaut) et Excellent, qui règlent ensemble douze éléments ; chacun peut aussi être changé seul. Le choix est gardé par le navigateur. Les valeurs de chaque niveau sont dans `ELEMENTS`. La résolution continue de s'ajuster pour tenir 60 images par seconde, entre la cible du niveau et un plancher.
+Lumière précalculée (`pipeline/22_lumiere.py`, `app/lumiere.js`) : pour 1,3 million de mailles de 4 m et quatre hauteurs, 32 rayons mesurent la part de ciel visible dans quatre directions ; une seconde grille garde la couleur des façades et du sol voisins. Toutes les matières éclairées par le soleil de la ville, voitures et personnage compris, la lisent : l'ambiance baisse au fond des rues et le soleil y rebondit avec la couleur des murs. Rien n'est figé pour l'heure. `REGLAGE` règle les deux forces. Les arbres ne sont pas comptés dans le calcul.
+
+Génération procédurale : la ville reste celle des relevés, seuls les détails absents des données sont générés, toujours pareils d'une partie à l'autre.
+- Toits (`pipeline/23_toits.py`, `app/toits.js`) : le LiDAR donne la place, la taille et le cap de ce qui dépasse des toits (environ 41 000 objets), des règles choisissent le genre et dessinent les pièces. Les petits appareils que le laser ne voit pas (environ 7 700) sont tirés au sort sur les toits plats restés nus. Pour ajouter un genre : une règle de plus dans `REGLES`.
+- Pelouses (`pipeline/25_herbe.py`, `app/herbe.js`) : touffes et fleurs semées à moins de 42 m de la caméra. Réglage « Pelouses » du menu Graphismes.
+- Les deux scripts se lancent après 07_terrain, 08b_sol et 15_alleger, puis il faut publier avec 20_publier.
+
+Maillages compacts (`app/quantifie.js`) : à l'installation d'un morceau de ville, les positions passent de 12 à 8 octets par sommet et les coordonnées de texture de 8 à 4, ou disparaissent si la matière ne s'en sert pas. La grille est commune à toute la ville (0,25 mm), donc sans fissure entre deux morceaux. La mémoire des sommets baisse d'un quart (134 → 99 Mo). Les fichiers de `app/data` ne changent pas. Dans un shader branché sur ces maillages, lire `transformed` et `uv`, jamais `position` ; en JavaScript, `geometry.attributes.position` contient des entiers.
+
+Réserve d'objets (`app/reserve.js`) : les points des trajectoires du trafic, les voies trouvées sous une roue et les obstacles vus par chaque conducteur sont réutilisés au lieu d'être recréés. La mémoire jetable passe de 1,4 Mo à 0,45 Mo par image, et le navigateur la vide quatre fois moins souvent. Dans une fonction appelée à chaque image : `sol(x, z, y, o)` plutôt que `ground`, `surVoie` plutôt que `roadsAt`, `lg` plutôt que `Math.hypot`. Toute trajectoire remplacée doit être rendue par `ia.rend(P)`.
+
+Trim sheet (`app/moulures.js`) : une feuille de 1024 × 1024 calculée au chargement, en sept bandes répétées tous les 4 m : corniche, génoise, bandeau d'étage, soubassement, acrotère, bordure, chaperon. Les façades choisissent leur bande dans le shader selon leur style et la hauteur (`buildings` dans `app/world.js`) ; bordures et dessus de murets lisent la même feuille (`bordure`). Pour ajouter un profil : une entrée dans `BANDES`, puis `bande('nom')` dans le shader.
+
+Qualité graphique (`app/qualite.js`, menu Pause, onglet Graphismes) : quatre niveaux, Low, Mid, High (par défaut) et Excellent, qui règlent ensemble quinze éléments ; chacun peut aussi être changé seul. Le choix est gardé par le navigateur. Les valeurs de chaque niveau sont dans `ELEMENTS`. La résolution continue de s'ajuster pour tenir 60 images par seconde, entre la cible du niveau et un plancher.
+
+L'étalonnage des couleurs est la dernière étape de l'image (`app/rendu.js`, `etal`) : contraste doux, ombres un peu bleutées, lumières chaudes. La teinte suit l'heure : plus dorée au soleil bas, plus bleue la nuit.
 
 Bateaux : seuls ceux de moins de 10 m sont dessinés (`LONG_MAX` dans `app/world.js`).
 

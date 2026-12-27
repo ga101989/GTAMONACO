@@ -1,9 +1,10 @@
 /* Qualité graphique : quatre niveaux, de la performance à la qualité, et le détail élément par élément (menu Pause, onglet Graphismes).
    Un élément = `n` nom affiché, `v` choix affichés, `p` choix retenu par chacun des quatre niveaux, `f` ce que le choix numéro i change.
    « High » est le réglage d'origine du jeu. `f` reçoit le contexte c monté par main.js ; il est rappelé une fois la ville chargée. */
-import W, { reglage as decor, nettete } from './world.js';
+import W, { U, reglage as decor, nettete } from './world.js';
 import * as brume from './brume.js';
 import * as retros from './retros.js';
+import { active as lumiereActive } from './lumiere.js';
 export const NIVEAUX = [
   { n: 'Low', d: 'Le plus fluide. Image plus simple et brouillard proche, pour un ordinateur modeste.' },
   { n: 'Mid', d: 'Un bon équilibre entre fluidité et détails.' },
@@ -20,10 +21,14 @@ export const ELEMENTS = {
   reflets: { n: 'Reflets sur la mer', v: ['Désactivés', 'Simples', 'Détaillés', 'Maximum'], p: [0, 1, 2, 3], f: (i, c) => { Object.assign(c.rendu, { refl: i > 0, pasMir: [8, 8, 4, 2][i], kMir: [.5, .5, .8, 1][i] }); c.taille(); } },
   decor: { n: 'Détail des immeubles et voitures', v: ['Faible', 'Moyen', 'Élevé', 'Très élevé'], p: [0, 1, 2, 3], f: (i, c) => { decor.finesse = [.55, .75, 1, 1.5][i]; if (c.trafic()) c.trafic().finesse = [.6, .8, 1, 1.5][i]; } },
   arbres: { n: 'Arbres', v: ['Masqués', 'Simples', 'Moyens', 'Détaillés', 'Très détaillés'], p: [1, 2, 3, 4], f: i => { decor.arbres = [1, .62, .8, 1, 1.35][i]; W.want = { ...W.want, arbres: i > 0 }; if (W.layers.arbres) W.layers.arbres.visible = i > 0 && !W.xray; } },
+  herbe: { n: 'Pelouses', v: ['Unies', 'Clairsemées', 'Normales', 'Denses'], p: [0, 1, 2, 3], f: i => { decor.herbe = [0, .5, 1, 1.5][i]; } },
   trafic: { n: 'Densité du trafic', v: ['Faible', 'Moyenne', 'Normale', 'Dense'], p: [0, 1, 2, 3], f: (i, c) => c.trafic()?.densite([90, 160, 240, MAX_TRAFIC][i]) },
   retros: { n: 'Rétroviseurs', v: ['Simples', 'Moyens', 'Fluides', 'Maximum'], p: [0, 1, 2, 3], f: i => { retros.reglage.pas = [6, 3, 2, 1][i]; retros.reglage.loin = [250, 500, 900, 1200][i]; } },
   textures: { n: 'Netteté des textures au loin', v: ['× 2', '× 4', '× 8', '× 16'], p: [0, 1, 2, 3], f: (i, c) => nettete(c.R, [2, 4, 8, 16][i]) },
-  flou: { n: 'Flou de vitesse', v: ['Désactivé', 'Activé'], p: [0, 1, 1, 1], f: (i, c) => { c.rendu.flou = i > 0; } }
+  lumiere: { n: 'Lumière indirecte précalculée', v: ['Désactivée', 'Activée'], p: [0, 1, 1, 1], f: i => lumiereActive(i > 0) },
+  moulures: { n: 'Moulures et pierres des façades', v: ['Désactivées', 'Activées'], p: [0, 1, 1, 1], f: i => { U.mou.value = i; } },
+  flou: { n: 'Flou de vitesse', v: ['Désactivé', 'Activé'], p: [0, 1, 1, 1], f: (i, c) => { c.rendu.flou = i > 0; } },
+  couleurs: { n: 'Étalonnage des couleurs', v: ['Désactivé', 'Léger', 'Cinéma'], p: [2, 2, 2, 2], f: (i, c) => { c.rendu.mC.uniforms.etal.value = [0, .5, 1][i]; } }
 };
 export const MAX_TRAFIC = 320;
 export const Q = {}; const pose = k => { for (const e in ELEMENTS) Q[e] = ELEMENTS[e].p[k]; }; pose(2);

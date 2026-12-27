@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { ground, dansTunnel, socle } from './traffic.js';
-import { blocked, groundH, grilleHit, poteauHit, U } from './world.js';
+import { blocked, groundH, grilleHit, poteauHit, piedHit, U } from './world.js';
 export const V = { marche: 1.65, course: 5.6, saut: 4.3, g: 11.5 };      // m/s ; un saut monte à 0,80 m et dure 0,75 s
 const RAYON = .32, ELAN = .13; let me = null, ombre, mx, A, attente = null;
 const CYCLE = { marche: 1.65, course: 3.7 }; // mètres parcourus en un cycle, lus dans le modèle
@@ -25,7 +25,7 @@ export const charge = () => attente ??= new GLTFLoader().loadAsync('./modeles/pe
 export const corps = () => me, montre = b => { if (me) me.visible = b; };
 export function place(w, h = w.yaw) { Object.assign(etat, { vx: 0, vz: 0, vy: 0, h, sol: true, elan: 0, pose: 1, t: 0, v: 0, choc: 0 }); }
 /* un point est libre s'il est sur une chaussée, ou hors des bâtiments ; on ne sort pas d'un tunnel à travers sa paroi */
-function libre(w, x, z) { const g = ground(x, z, w.y); return !grilleHit(x, z, w.y) && !poteauHit(x, z, w.y) && !(!g.e && (blocked(x, z) || w.e?.t)) && g.y - w.y < (etat.sol ? .62 : .45) ? g : null; }
+function libre(w, x, z) { const g = ground(x, z, w.y); return !grilleHit(x, z, w.y) && !poteauHit(x, z, w.y) && !piedHit(x, z, w.y, w) && !(!g.e && (blocked(x, z) || w.e?.t)) && g.y - w.y < (etat.sol ? .62 : .45) ? g : null; }
 const ecart = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 /* w : position ; f, s : touches avant et côté (yaw de la caméra) ; court, saute : touches ; autos : voitures à contourner */
 export function maj(w, dt, f, s, court, saute, autos = [], boites = []) {

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import W, { U, arbresOmbre } from './world.js';
 import { liste } from './visible.js';
+import { cadre, entier } from './champ.js';
 /* Chaîne de rendu : reflet planaire de la mer -> scène HDR + profondeur -> occlusion ambiante et brume volumétrique (demi-résolution)
-   -> flou qui respecte les arêtes -> composition, tonalité, couleur d'écran. */
+   -> flou qui respecte les arêtes -> composition, tonalité, couleur d'écran, étalonnage. */
 const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const POS = `uniform sampler2D tD;uniform mat4 iP;uniform float rev;vec3 vp(vec2 u){float d=texture2D(tD,u).r;vec4 q=iP*vec4(u*2.-1.,rev>.5?d:d*2.-1.,1.);return q.xyz/q.w;}bool ciel(vec2 u){float d=texture2D(tD,u).r;return rev>.5?d<=0.:d>=1.;}`;
 const BRUIT = `float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -27,14 +28,19 @@ export class Rendu {
         float mu=dot(dir,sd),g=.72;float ph=.28+(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5)*.16;gl_FragColor=vec4(S*ph,T,ao,z);}`,
       { ...D, iV: { value: new THREE.Matrix4() }, P: { value: new THREE.Matrix4() }, sM: { value: new THREE.Matrix4() }, tS: { value: null }, eye: { value: new THREE.Vector3() }, sd: { value: new THREE.Vector3() }, px: { value: new THREE.Vector2() }, ray: { value: 1 }, portee: { value: 130 }, rho: { value: .001 }, t: U.time, hs: { value: 70 }, bias: { value: .0006 }, nA: { value: 9 }, nB: { value: 12 } });
     this.mB = m(`varying vec2 v;uniform sampler2D tA;uniform vec2 d;void main(){vec4 c=texture2D(tA,v);vec3 s=c.xyz;float w=1.;for(int i=-3;i<=3;i++){if(i==0)continue;vec4 q=texture2D(tA,v+d*float(i));float k=exp(-float(i*i)*.16)*max(0.,1.-abs(q.w-c.w)/(c.w*.035+.05));s+=q.xyz*k;w+=k;}gl_FragColor=vec4(s/w,c.w);}`, { tA: { value: null }, d: { value: new THREE.Vector2() } });
-    this.mC = m(`varying vec2 v;${POS}uniform sampler2D tC,tF;uniform vec2 px;uniform vec3 amb,sol;uniform float fx,mblur;uniform vec2 mcen;bool loin(vec2 u){return ciel(u)||-vp(u).z>2.;}/* l'habitacle suit l'œil : ni flouté, ni étalé sur la route */void main(){vec4 c=texture2D(tC,v);
+    this.mC = m(`varying vec2 v;${POS}uniform sampler2D tC,tF;uniform vec2 px;uniform vec3 amb,sol;uniform float fx,mblur,etal;uniform vec2 heure;uniform vec2 mcen;bool loin(vec2 u){return ciel(u)||-vp(u).z>2.;}/* l'habitacle suit l'œil : ni flouté, ni étalé sur la route */void main(){vec4 c=texture2D(tC,v);
       if(fx>.5){float z=ciel(v)?1e9:-vp(v).z;vec3 s=vec3(0.);float w=1e-5;for(int i=0;i<4;i++){vec4 q=texture2D(tF,v+(vec2(i&1,i>>1)-.5)*px);float k=1./(.02+abs(min(q.w,3e4)-min(z,3e4))/(min(z,3e4)*.02+.02));s+=q.xyz*k;w+=k;}s/=w;
         float lu=dot(c.rgb,vec3(.3,.6,.1));c.rgb*=mix(s.z,1.,clamp(lu*.55,0.,.6));c.rgb=c.rgb*s.y+amb*(1.-s.y)+sol*s.x;}
-      if(mblur>.002&&loin(v)){vec2 d=(v-mcen)*mblur;float r=length(v-mcen);float m=smoothstep(.12,.55,r);vec3 acc=c.rgb;float tw=1.;for(int i=1;i<8;i++){float t=float(i)/8.;vec2 u=v-d*t;u=clamp(u,vec2(0.),vec2(1.));if(!loin(u))continue;acc+=texture2D(tC,u).rgb;tw+=1.;}c.rgb=mix(c.rgb,acc/tw,m);}
+      if(mblur>.002&&loin(v)){vec2 d=(v-mcen)*mblur;float r=length(v-mcen);float m=smoothstep(.2,.6,r);vec3 acc=c.rgb;float tw=1.;for(int i=1;i<8;i++){float t=float(i)/8.;vec2 u=v-d*t;u=clamp(u,vec2(0.),vec2(1.));if(!loin(u))continue;acc+=texture2D(tC,u).rgb;tw+=1.;}c.rgb=mix(c.rgb,acc/tw,m);}
       gl_FragColor=vec4(c.rgb,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      }`, { ...D, tC: { value: this.A.texture }, tF: { value: this.B.texture }, px: { value: new THREE.Vector2() }, amb: { value: this.amb }, sol: { value: this.sol }, fx: { value: 1 }, mblur: { value: 0 }, mcen: { value: new THREE.Vector2(.5, .5) } });
+      if(etal>0.){/* étalonnage, sur l'image finie. heure.x : soleil bas ; heure.y : nuit */vec3 g=clamp(gl_FragColor.rgb,0.,1.);g=mix(g,g*g*(3.-2.*g),.28-.24*heure.y);float l=dot(g,vec3(.2126,.7152,.0722));
+        vec3 om=mix(vec3(-.012,.004,.013),vec3(-.008,.001,.03),heure.y),ha=mix(mix(vec3(.026,.006,-.02),vec3(.055,.01,-.04),heure.x),vec3(.022,.007,-.014),heure.y);
+        g+=om*smoothstep(0.,.14,l)*(1.-smoothstep(.12,.55,l))+ha*smoothstep(.4,.85,l)*(1.-.6*smoothstep(.92,1.,l));
+        float s=max(g.r,max(g.g,g.b))-min(g.r,min(g.g,g.b));l=dot(g,vec3(.2126,.7152,.0722));g=mix(vec3(l),g,1.+.3*(1.-smoothstep(.1,.75,s)));
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,g,etal)+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;}
+      }`, { ...D, etal: { value: 1 }, heure: { value: new THREE.Vector2() }, tC: { value: this.A.texture }, tF: { value: this.B.texture }, px: { value: new THREE.Vector2() }, amb: { value: this.amb }, sol: { value: this.sol }, fx: { value: 1 }, mblur: { value: 0 }, mcen: { value: new THREE.Vector2(.5, .5) } });
     this.vc = new THREE.PerspectiveCamera(); this.n = 0; U.tMir.value = this.M.texture;
   }
   /* occlusion ambiante : na prises ; brume volumétrique : nb pas ; k : échelle de l'image de travail, l : sa largeur maximale */
@@ -45,14 +51,14 @@ export class Rendu {
   miroir() {
     const { R, cam, vc } = this, y0 = .18, p = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld), e = cam.matrixWorld.elements, dir = new THREE.Vector3(-e[8], -e[9], -e[10]), up = new THREE.Vector3(e[4], e[5], e[6]);
     vc.position.set(p.x, 2 * y0 - p.y, p.z); vc.up.set(up.x, -up.y, up.z); vc.near = cam.near; vc.far = cam.far; vc.fov = cam.fov; vc.aspect = cam.aspect; vc.updateProjectionMatrix(); vc.lookAt(p.x + dir.x, 2 * y0 - p.y - dir.y, p.z + dir.z); vc.updateMatrixWorld();
-    const loin = p.y > 220, hid = ['mer', 'balcons', 'signalisation', 'divers', 'place', ...(loin ? ['arbres'] : [])].map(n => W.layers[n]).filter(l => l?.visible); hid.forEach(l => l.visible = false); const cut = W.layers.voirie.children.filter(m => m.visible && !['stone', 'concrete', 'parapet'].includes(m.userData.m)); cut.forEach(m => m.visible = false); const lots = W.lots.flat().filter(m => m.visible), masq = []; lots.forEach(m => m.visible = false); for (const T of W.treeT) for (const m of T.m) if (m.userData.masque && !m.userData.cache) { m.visible = true; masq.push(m); } W.ter.forEach(t => t.mesh.material = W.terC);
+    const loin = p.y > 220, hid = ['mer', 'herbe', 'balcons', 'signalisation', 'divers', 'place', ...(loin ? ['arbres'] : [])].map(n => W.layers[n]).filter(l => l?.visible); hid.forEach(l => l.visible = false); const cut = W.layers.voirie.children.filter(m => m.visible && !['stone', 'concrete', 'parapet'].includes(m.userData.m)); cut.forEach(m => m.visible = false); const lots = W.lots.flat().filter(m => m.visible), masq = []; lots.forEach(m => m.visible = false); for (const T of W.treeT) for (const m of T.m) if (m.userData.masque && !m.userData.cache) { m.visible = true; masq.push(m); } W.ter.forEach(t => t.mesh.material = W.terC);
     const te = W.ter.map(t => t.mesh.geometry); W.ter.forEach(t => t.mesh.geometry = t.G[3] || t.mesh.geometry); const lointain = W.farMeshes.filter(m => loin && m.visible); lointain.forEach(m => m.visible = false);
     U.uMir.value = 1; R.setRenderTarget(this.M); R.clear(); R.render(this.scene, vc); U.uMir.value = 0; hid.forEach(l => l.visible = true); cut.forEach(m => m.visible = true); lots.forEach(m => m.visible = true); masq.forEach(m => m.visible = false); W.ter.forEach(t => t.mesh.material = W.terM); W.ter.forEach((t, i) => t.mesh.geometry = te[i]); lointain.forEach(m => m.visible = true);
     U.mMir.value.multiplyMatrices(vc.projectionMatrix, vc.matrixWorldInverse); this.mir = 1;
   }
   render(mer) {
     const { R, cam, sun, D } = this; this.n++; cam.updateMatrixWorld(); U.uRefl.value = this.refl && this.mir ? 1 : 0;
-    this.garage?.prepareImage(); R.setRenderTarget(this.A); R.clear(); if (!this.garage?.seul) R.render(this.scene, cam); this.garage?.peint(); if (this.refl && mer && W.layers.mer.visible && (this.n % this.pasMir === 0 || !this.mir)) this.miroir(); D.iP.value.copy(cam.projectionMatrixInverse); D.rev.value = R.capabilities.reversedDepthBuffer ? 1 : 0;
+    this.garage?.prepareImage(); R.setRenderTarget(this.A); R.clear(); if (!this.garage?.seul) cadre(cam, () => R.render(this.scene, cam)); this.garage?.peint(); if (this.refl && mer && W.layers.mer.visible && (this.n % this.pasMir === 0 || !this.mir)) this.miroir(); D.iP.value.copy(cam.projectionMatrixInverse); D.rev.value = R.capabilities.reversedDepthBuffer ? 1 : 0;
     const sm = sun.shadow.map; this.mC.uniforms.fx.value = this.on && sm ? 1 : 0;
     if (this.on && sm) { const u = this.mF.uniforms; u.tS.value = sm.depthTexture || sm.texture; u.sM.value.copy(sun.shadow.matrix); u.iV.value.copy(cam.matrixWorld); u.P.value.copy(cam.projectionMatrix); u.eye.value.setFromMatrixPosition(cam.matrixWorld); u.sd.value.copy(sun.position).sub(sun.target.position).normalize(); u.portee.value = this.portee; u.rho.value = this.rho; u.ray.value = this.ray; this.pass(this.mF, this.B); const b = this.mB.uniforms, x = 1 / this.B.width, y = 1 / this.B.height; b.tA.value = this.B.texture; b.d.value.set(x, 0); this.pass(this.mB, this.C); b.tA.value = this.C.texture; b.d.value.set(0, y); this.pass(this.mB, this.B); }
     this.pass(this.mC, null);
@@ -64,8 +70,9 @@ export function ombres(R, sun, foyer) {
   const S = R.shadowMap, r0 = S.render, gl = R.getContext(), autos = new THREE.Group(); let copie = null; const st = { fixe: true, autos, n: 0, oublie() { copie?.depthTexture.dispose(); copie?.dispose(); copie = null; st.fixe = true; } };
   const fb = t => R.properties.get(t).__webglFramebuffer;
   const blit = (a, b) => { const w = a.width; R.state.bindFramebuffer(gl.READ_FRAMEBUFFER, fb(a)); R.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb(b)); R.state.setScissorTest(false); gl.blitFramebuffer(0, 0, w, w, 0, 0, w, w, gl.DEPTH_BUFFER_BIT, gl.NEAREST); };
-  S.render = (L, scene, cam) => {
-    if (!S.needsUpdate) return; const rt = R.getRenderTarget(), half = sun.shadow.camera.right;
+  S.render = (L, scene, cam) => { if (S.needsUpdate) entier(() => passe(L, scene, cam)); };
+  const passe = (L, scene, cam) => {
+    const rt = R.getRenderTarget(), half = sun.shadow.camera.right;
     if (st.fixe || !copie) {
       const pres = half <= 300, LI = liste(), v = LI.map(m => m.visible), va = autos.children.map(m => m.visible), lots = W.lots.flat(), vl = lots.map(m => m.visible); for (const m of LI) m.visible = m.userData.couche !== 'arbres' || !pres; lots.forEach(m => m.visible = false); autos.children.forEach(m => m.visible = false); if (pres) arbresOmbre(foyer(), half * 1.25);
       r0.call(S, L, scene, cam); LI.forEach((m, i) => m.visible = v[i]); lots.forEach((m, i) => m.visible = vl[i]); autos.children.forEach((m, i) => m.visible = va[i]); W.lotsO.forEach(m => m.visible = false); st.fixe = false; st.n++;

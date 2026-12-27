@@ -1,7 +1,7 @@
 /* Poursuite : après un flash, un fourgon de police part derrière le joueur. Il calcule son chemin dans les rues, double le trafic, et arrête
    le joueur s'il se laisse rattraper. La zone est un cercle autour du fourgon : en sortir quelques secondes suffit à le semer. Caché
    dans la zone, le joueur est aussi oublié au bout d'un moment. Modèle de Mickael Boitte, CC BY-NC 4.0 (pipeline/17_police.py). */
-import * as THREE from 'three';
+import { regroupe } from './lots.js'; import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import W, { U, blocked } from './world.js';
 import { roadsAt, ground, dansTunnel, socle } from './traffic.js';
@@ -24,7 +24,7 @@ function matiere(m) {
 let modele = null; export const construit = () => (modele ??= new GLTFLoader().loadAsync('./modeles/police.glb').catch(e => { modele = null; throw e; })).then(({ scene }) => {
     const me = new THREE.Group(), R = [], M = new Map(); me.name = 'police'; for (let i = 0; i < 4; i++) { const p = new THREE.Group(), r = new THREE.Group(); p.position.set((i & 1 ? 1 : -1) * VOIE, RAYON, i & 2 ? -AV : AV); p.add(r); me.add(p); R.push({ p, r }); }
     for (const o of [...scene.children]) { const [ou, n] = (o.userData.name || o.name).split('|'), m = M.get(n) || M.set(n, matiere(o.material)).get(n), a = new THREE.Mesh(o.geometry, m); a.castShadow = /caisse|roue|dessous/.test(n); a.receiveShadow = !m.transparent; if (m.transparent) a.renderOrder = 3; (ou[0] === 'r' ? R[+ou[1]].r : me).add(a); }
-    halo ??= lueur(); const H = [[.46, 2.12, .2, 1], [-.46, 2.12, .2, -1], [.4, .66, 2.3, 1], [-.4, .66, 2.3, -1], [-.44, 2.3, .13, 1]].map(([x, y, z, c]) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); s.position.set(x, y, z); s.userData.c = c; me.add(s); return s; });
+    regroupe(me); halo ??= lueur(); const H = [[.46, 2.12, .2, 1], [-.46, 2.12, .2, -1], [.4, .66, 2.3, 1], [-.4, .66, 2.3, -1], [-.44, 2.3, .13, 1]].map(([x, y, z, c]) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); s.position.set(x, y, z); s.userData.c = c; me.add(s); return s; });
     me.add(socle(0, .95, 2.35)); me.visible = false; return { me, R, M, H };
   });
 export function charge() { return attente ??= construit().then(f => F = f).catch(e => { attente = null; throw e; }); }

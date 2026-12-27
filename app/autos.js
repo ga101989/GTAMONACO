@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { phare, placerPhare } from './voiture.js';
+import { ecran } from './carte.js';
 import { plaque, majPlaque } from './plaque.js';
 import { toile, lumineux, gps, panneau, temoin, POL } from './ecrans.js';
 import { dessine } from './pannes.js';
@@ -72,19 +73,83 @@ function bordAbarth(me) {
     }
   };
 }
-/* ---------- Cupra Born : combiné de 5,3 pouces sur la colonne, écran de 12 pouces au centre */
+/* Cupra Born. Les deux cadres sont intégrés au modèle. */
 function bordBorn(me) {
-  const T = toile(960, 456), n1 = [0, .2, -.98], eC = pose(me, new THREE.Mesh(new THREE.PlaneGeometry(.164, .078), lumineux(T.t, 'combine')), [.3205, 1.03, .4925], n1), cb = pose(me, new THREE.Mesh(new THREE.BoxGeometry(.176, .09, .016), std({ name: 'combine_boitier', color: 0x0c0d0f, roughness: .45 })), [.3205, 1.0315, .5012], n1), n2 = [.16, .2, -.97], noir = std({ name: 'ecran_boitier', color: 0x08090a, roughness: .22 }), bo = pose(me, new THREE.Mesh(new THREE.BoxGeometry(.281, .163, .012), noir), [0, .985, .592], n2), nav = gps(.267, .149, 1024, 572); pose(me, nav.me, bo.position.clone().addScaledVector(V(...n2).normalize(), .0068).toArray(), n2);
-  let km = 0, t = 9, pu = 0; const CU = '#d58a5c';
+  const T = toile(960, 456), N = toile(1024, 584), carte = document.createElement('canvas');
+  carte.width = 700; carte.height = 530;
+  const plan = carte.getContext('2d');
+  const combine = pose(me, new THREE.Mesh(new THREE.PlaneGeometry(.207, .089), lumineux(T.t, 'combine')), [.3205, 1.046, .473], [0, .2, -.98]);
+  const nav = pose(me, new THREE.Mesh(new THREE.PlaneGeometry(.273, .153), lumineux(N.t, 'gps')), [-.0224, 1.009, .546], [.16, .2, -.97]);
+  let km = 0, t = 9, tn = 9, pu = 0;
+  const cuivre = '#ffae73', turquoise = '#27e7d5';
+  function navigation(car, rue, q, heure) {
+    ecran(plan, carte.width, carte.height, car, tn, rue);
+    const g = N.g;
+    g.fillStyle = '#090c12'; g.fillRect(0, 0, N.w, N.h);
+    g.drawImage(carte, 324, 0);
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    const texte = (s, x, y, taille, couleur = '#fff') => {
+      g.fillStyle = couleur; g.font = '500 ' + taille + 'px ' + POL; g.fillText(s, x, y);
+    };
+    for (const [y, a, b] of [[54, '#623696', '#301556'], [296, '#009e87', '#014944']]) {
+      const fond = g.createLinearGradient(0, y, 360, y + 230);
+      fond.addColorStop(0, a); fond.addColorStop(1, b);
+      g.fillStyle = fond; g.strokeStyle = cuivre; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(382, y); g.lineTo(322, y + 225); g.lineTo(0, y + 225); g.fill(); g.stroke();
+    }
+    texte('C U P R A', 24, 28, 22, cuivre); texte(heure, 234, 28, 23);
+    texte('Trajet', 28, 100, 30); texte(km.toFixed(1).replace('.', ',') + ' km', 28, 177, 52);
+    texte('Autonomie', 28, 340, 30); texte(Math.round(q * 420) + ' km', 28, 411, 52);
+    g.fillStyle = '#133b42'; g.fillRect(29, 472, 252, 9); g.fillStyle = turquoise; g.fillRect(29, 472, 252 * q, 9);
+    texte('AUTO', 24, 558, 22); texte('21.5 °C', 150, 558, 26); texte('−    CLIMA    +', 412, 558, 24, cuivre);
+    texte('ECO', 755, 558, 22); texte('21.5 °C', 899, 558, 26);
+    N.t.needsUpdate = true;
+  }
   return {
-    nuit: on => { eC.material.emissiveIntensity = nav.me.material.emissiveIntensity = on ? .9 : 1.9; },
+    nuit: on => { combine.material.emissiveIntensity = nav.material.emissiveIntensity = on ? .9 : 1.9; },
     maj(car, boite, frein, dt, dedans, info) {
-      const k = Math.abs(car.v) * 3.6; km += Math.abs(car.v) * dt / 1000; const but = k < .5 ? 0 : frein ? -.6 : boite.charge > .05 ? boite.charge * Math.min(1, .35 + k / 90) : -.18; pu += (but - pu) * Math.min(1, dt * 5); nav.maj(car, dt, dedans, info.rue); if (!dedans) { t = 9; return; } t += dt; if (t < .032) return; t = 0;
-      const g = T.g, e = (s, x, y, c, f, al = 'center') => { g.font = f + ' ' + POL; g.fillStyle = c; g.textAlign = al; g.fillText(s, x, y); }; g.fillStyle = '#07090b'; g.fillRect(0, 0, 960, 456); g.textBaseline = 'middle'; const n = Math.round(k), r = etat(car, k, frein);
-      // arc de puissance : cuivre quand le moteur pousse, vert quand il recharge
-      const A = x => (150 + 240 * x) * RAD, arc = (a, b, c, l) => { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.arc(480, 250, 186, A(a), A(b)); g.stroke(); }; g.lineCap = 'butt'; arc(0, 1, '#1f2429', 16); if (pu > .01) arc(.3, .3 + .7 * Math.min(1, pu), CU, 16); else if (pu < -.01) arc(.3 + .3 * Math.max(-1, pu), .3, '#35d06a', 16); arc(.297, .303, '#fff', 26);
-      e(n, 480, 226, info.limite && n > info.limite ? '#ff5147' : '#fff', '700 150px'); e('km/h', 480, 316, '#aeb4b8', '600 30px'); e(r, 480, 384, CU, '700 56px'); if (info.limite) panneau(g, info.limite, 150, 226, 62); fleche(g, 250, 52, -1, 1, bat(car, -1)); fleche(g, 710, 52, 1, 1, bat(car, 1)); temoin(g, 812, 52, .8, info.feux); dessine(g, info.pannes, [752, 400], [866, 400], 2);
-      const q = .81 - km * .0024; g.strokeStyle = '#8b9196'; g.lineWidth = 5; g.strokeRect(742, 186, 132, 62); g.fillStyle = '#8b9196'; g.fillRect(877, 204, 10, 26); g.fillStyle = '#35d06a'; g.fillRect(749, 193, 118 * q, 48); e(Math.round(q * 100) + ' %', 808, 286, '#fff', '700 40px'); e(Math.round(q * 420) + ' km', 808, 334, '#aeb4b8', '600 32px'); e(km.toFixed(1).replace('.', ',') + ' km', 150, 334, '#aeb4b8', '600 32px'); T.t.needsUpdate = true;
+      const k = Math.abs(car.v) * 3.6;
+      km += Math.abs(car.v) * dt / 1000;
+      const but = k < .5 ? 0 : frein ? -.6 : boite.charge > .05 ? boite.charge * Math.min(1, .35 + k / 90) : -.18;
+      pu += (but - pu) * Math.min(1, dt * 5);
+      if (!dedans) { t = tn = 9; return; }
+      t += dt; tn += dt; if (t < .032) return; t = 0;
+      const q = Math.max(0, .81 - km * .0024), heure = new Date().toTimeString().slice(0, 5);
+      if (tn > .066) { navigation(car, info.rue, q, heure); tn = 0; }
+      const g = T.g, n = Math.round(k);
+      const texte = (s, x, y, taille, couleur = '#fff') => {
+        g.font = '600 ' + taille + 'px ' + POL; g.fillStyle = couleur; g.fillText(s, x, y);
+      };
+      g.textBaseline = 'middle'; g.textAlign = 'center';
+      const ciel = g.createLinearGradient(0, 0, 0, 456);
+      for (const [i, c] of [[0, '#050911'], [.13, '#062248'], [.33, '#137ac0'], [.36, '#09192b'], [.68, '#191528'], [1, '#04060b']]) ciel.addColorStop(i, c);
+      g.fillStyle = ciel; g.fillRect(0, 0, 960, 456);
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 32; i++) {
+          const y = 60 + i * 11, x = 480 + s * (162 + .39 * Math.min(y - 60, (400 - y) * 1.6));
+          g.strokeStyle = '#96d9ff70'; g.lineWidth = 2; g.beginPath();
+          g.moveTo(480 + s * 87, 164 + (y - 164) * .32); g.lineTo(x + s * 20, y); g.stroke();
+          g.fillStyle = i >= 32 * (1 - Math.abs(pu)) ? pu < 0 ? turquoise : cuivre : '#ffcda2';
+          g.fillRect(x, y, i >= 32 * (1 - Math.abs(pu)) ? 14 : 4, 10);
+        }
+      }
+      function jauge(y, valeur, libelle, fraction, couleur) {
+        g.fillStyle = '#07101ee0'; g.beginPath(); g.arc(134, y, 74, 0, Math.PI * 2); g.fill();
+        for (const [f, c] of [[1, '#465361'], [fraction, couleur]]) {
+          g.strokeStyle = c; g.lineWidth = 6; g.beginPath(); g.arc(134, y, 70, .76 * Math.PI, (.76 + f * 1.48) * Math.PI); g.stroke();
+        }
+        texte(valeur, 134, y - 4, 38); texte(libelle, 134, y + 37, 22, couleur);
+      }
+      jauge(149, Math.round(q * 420), 'km', q, '#c5e1ff');
+      jauge(325, Math.round(q * 100) + ' %', 'BAT', q, turquoise);
+      texte(heure, 361, 46, 26); texte('VITESSE', 480, 115, 24);
+      texte(n, 480, 213, 144, info.limite && n > info.limite ? '#ff5147' : '#fff');
+      texte('km/h', 480, 298, 32); texte(etat(car, k, frein), 820, 293, 64, cuivre);
+      texte(km.toFixed(1).replace('.', ',') + ' km', 820, 353, 28);
+      if (info.limite) panneau(g, info.limite, 820, 149, 56);
+      fleche(g, 266, 58, -1, 1, bat(car, -1)); fleche(g, 694, 58, 1, 1, bat(car, 1));
+      temoin(g, 607, 46, .8, info.feux); dessine(g, info.pannes, [423, 43], [537, 43], 1.7);
+      T.t.needsUpdate = true;
     }
   };
 }
@@ -127,7 +192,7 @@ export const chargeAbarth = () => monte({
 });
 export const chargeBorn = () => monte({
   nom: 'Cupra Born', son: 'electrique', fichier: 'cupra_born.glb', rayon: .3645, teinte: { color: 0x15282c, roughness: .34, metalness: .5 }, vc: V(.3201, .982, .4313), va: V(0, .2817, -.9595).normalize(), bord: bordBorn, projo: 7, jour: 2.4, feu: 2.2, mue: true, phare: [.8, 1.92],
-  mat: { etrier: [0x9a5a34, .4, .4] }, cote: { AV: 1.38, VOIE: .75, L: 2.16, l: .89, m: 1.8 }, vues: { capot: [0, 1.22, .9], conducteur: [.335, 1.215, -.17], i: -.12, f: 62 },
+  mat: { etrier: [0x9a5a34, .4, .4], bronze: [0xdf9363, .32, .56], satin: [0x75787d, .32, .55], alerte: [0xfc222a, .35, 0], froid: [0x0098ff, .4, 0], facettes: [0xffffff, .54, .22] }, cote: { AV: 1.38, VOIE: .75, L: 2.16, l: .89, m: 1.8 }, vues: { capot: [0, 1.22, .9], conducteur: [.335, 1.215, -.17], i: -.12, f: 62 },
   pv: { p: [0, .494, 2.137], i: 0 }, pr: { p: [0, .574, -2.113], i: -.19 },
   retros: [{ de: 'salon', b: [-.13, .13, 1.33, 1.43, .47, .55], i: .05, f: 13 }, { de: 'miroir', b: [.8, 1.07, 1, 1.16, .48, .56], nz: .4, l: .16, i: .05, f: 26 }, { de: 'miroir', b: [-1.07, -.8, 1, 1.16, .48, .56], nz: .4, l: .16, i: .05, f: 26 }]
 });

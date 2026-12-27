@@ -26,6 +26,8 @@ export const corps = () => me, montre = b => { if (me) me.visible = b; };
 export function place(w, h = w.yaw) { Object.assign(etat, { vx: 0, vz: 0, vy: 0, h, sol: true, elan: 0, pose: 1, t: 0, v: 0, choc: 0 }); }
 /* un point est libre s'il est sur une chaussée, ou hors des bâtiments ; on ne sort pas d'un tunnel à travers sa paroi */
 function libre(w, x, z) { const g = ground(x, z, w.y); return !grilleHit(x, z, w.y) && !poteauHit(x, z, w.y) && !piedHit(x, z, w.y, w) && !(!g.e && (blocked(x, z) || w.e?.t)) && g.y - w.y < (etat.sol ? .62 : .45) ? g : null; }
+/* place où descendre de la voiture : le personnage entier (son rayon) doit tenir hors des murs, grilles et poteaux, presque à la hauteur de la voiture */
+export function sortieLibre(x, z, y, tunnel) { const loin = { x: 1e9, z: 1e9 }; for (const [a, b] of [[0, 0], [RAYON, 0], [-RAYON, 0], [0, RAYON], [0, -RAYON]]) { const px = x + a, pz = z + b, g = ground(px, pz, y); if (g.y == null || grilleHit(px, pz, y) || poteauHit(px, pz, y) || piedHit(px, pz, y, loin) || !g.e && (blocked(px, pz) || tunnel) || Math.abs(g.y - y) > .62) return null; } return ground(x, z, y); }
 const ecart = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 /* w : position ; f, s : touches avant et côté (yaw de la caméra) ; court, saute : touches ; autos : voitures à contourner */
 export function maj(w, dt, f, s, court, saute, autos = [], boites = []) {

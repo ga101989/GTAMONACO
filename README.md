@@ -1,67 +1,151 @@
-# Riviera — Monaco | Édition 3D
+# Monaco 3D
 
-**[Version photo sans OSM](docs/PHOTO.md)** · Avec le serveur local, ouvrir [Riviera Photo](http://127.0.0.1:5173/riviera-photo.html). Essai de conduite en ligne avec la ressource ion 2275207.
+Maquette de Monaco et de ses abords (4,4 × 4,8 km) à l'échelle 1, en Lambert-93 et altitudes NGF-IGN69.
 
-Dans **Jouer à Monaco**, la partie commence place du Casino, devant l’Hôtel de Paris. À pied, ouvrir la carte avec **M** et choisir **Fairmont** pour rejoindre son entrée. Les deux hôtels et [27 autres ensembles](docs/IMMEUBLES.md) sont disponibles hors ligne. [Jouer avec les bâtiments Cesium](docs/CESIUM.md) charge les tuiles 3D pendant la conduite. La touche C restaure les bâtiments locaux.
+## Lancer
 
-Le jeu compilé s’ouvre dans [dist/index.html](dist/index.html). Dans le menu, **Survol 3D** lance une vue interactive du port Hercule. Le sélecteur permet de parcourir les vues, dont toute la ville. Ce mode demande WebGL 2.
-
-- **B** ouvre le survol depuis le jeu et permet de revenir au personnage, sans perdre sa position. La simulation reste en pause pendant le survol.
-- Glisser pour tourner, Maj + glisser pour déplacer le centre et molette pour zoomer. La graduation indique la distance horizontale approximative au centre de l’image.
-- **N** change l’heure. **À la verticale** replace la caméra au-dessus du sujet.
-- Ajouter `?survol` à l’adresse pour ouvrir directement le port.
-
-La carte repose sur les données © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) sous ODbL 1.0 et sur [six références 3D](references/). Les bâtiments sont générés en 3D. En mode libre, des [photographies de Monaco](facades.html) habillent une partie des façades du Fairmont, de l’Hôtel de Paris et du Casino. Le relief et les hauteurs sont approximatifs. Les installations du circuit, la végétation et les mouillages sont approximatifs. Les glissières, les supports des portiques et les troncs font partie des obstacles. Aucune image Street View n’est intégrée. Les missions gardent leur carte compacte.
-
-Voir [la note de reprise](docs/REPRISE.md), [l’index technique](INDEX.md) et [les données](docs/DONNEES.md).
-
-## Personnages et circuit
-
-Le projet est non commercial. [Les 23 modèles de PNJ](docs/PNJ.md) sont présents en exploration et dans les missions. Sur la place du Casino, approche-toi des gardes, des passants et du personnel du café. Les marcheurs changent de direction devant les obstacles. Les PNJ ne bloquent pas les véhicules.
-
-Pour découvrir [les aménagements du circuit](docs/CIRCUIT.md), choisis **Survol 3D → Grille de départ** puis **Épingle du Fairmont**. Le lien **Street View ↗** ouvre Google Maps à proximité du centre de la vue si un panorama existe. Le jeu reste autonome hors ligne. Les textures d’asphalte et de pavage sont [des matériaux libres de Poly Haven](docs/DONNEES.md).
-
-## Garage et rues
-
-Ouvrir **Garage · G**, choisir une voiture puis **Prendre le volant**. Glisser sur la voiture pour la voir sous tous les angles. En jeu, appuyer sur **G** dans son véhicule à l’arrêt ou juste à côté, hors mission et hors recherche. Les flèches gauche et droite changent de modèle. Échap ferme le garage. WebGL 2 est nécessaire.
-
-La 911 GT3 RS, la 911 Turbo 930, la Golf GTI Clubsport et l’AMR23 sont intégrées au HTML. Consulter les [crédits des quatre modèles](assets/voitures/README.md). La Golf est soumise à la licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr), réservée à l’usage non commercial.
-
-En mode libre, les bordures, le mobilier, les passages piétons et la terrasse du Casino sont des interprétations décoratives générées à partir des axes de rues et des emprises de la carte. Leur emplacement est approximatif.
-
-## Exécution locale
-
-Utiliser Node.js 22 récent, 24 ou 26 avec npm. Cette version a été testée avec Node.js 26.0.0.
-
-```sh
-npm ci
-npm test
-npm run build
-npm run dev
+```bash
+node serve.mjs
 ```
 
-Ouvre l’adresse affichée par Vite. La racine charge **Jouer à Monaco**. Ajoute `?missions` à la fin de l’adresse pour accéder à la carte compacte. Le lien du menu change aussi de mode.
+Puis ouvrir http://localhost:5178. Aucune installation : tout est servi depuis `app/`.
 
-**Après une modification des sources, relance npm run build et recharge la page.** Le serveur de ce projet affiche le dossier dist. Le fichier dist/monaco.json est indispensable à la compilation. Conserve-le quand tu reconstruis le HTML.
+## Reconstruire les données
 
-La version compilée se trouve dans [dist/index.html](dist/index.html). Les dépendances installées, les identifiants de connexion et le dépôt Git local sont exclus de l’archive.
+Il faut Python 3.9 et environ 4 Go libres. Les sources sont téléchargées dans `raw/`.
 
-## Commandes du jeu
+```bash
+python3 -m venv venv && venv/bin/pip install -r pipeline/requirements.txt
+```
 
-| Touche | Fonction |
-| --- | --- |
-| G | Garage à l’arrêt |
-| ZQSD ou WASD | Marcher ou conduire |
-| Maj, Espace | Courir, sauter ou utiliser le frein à main |
-| Espace + direction + accélérateur | Amorcer et maintenir un drift en voiture |
-| E | Monter ou descendre à faible vitesse |
-| Tab, R | Changer de personnage, activer sa compétence |
-| F, X | Commencer ou valider une mission, abandonner |
-| M, N | Carte et voyage rapide, jour ou nuit |
-| H, V | Klaxon, son |
-| K | God Mode (désactiver ou réactiver la police) |
-| Souris ou flèches | Caméra |
-| I | Basculer entre la vue conducteur et la vue extérieure en véhicule (WebGL 2) |
-| F3, P ou Échap | Performances, pause |
+```bash
+cd pipeline && PY=../venv/bin/python; $PY 01_download.py && $PY 02_rasters.py && $PY 06a_ortho.py && PY=$PY sh build_all.sh
+```
 
-[Données géographiques](docs/DONNEES.md) · [Tests](docs/TESTS.md)
+| Étape | Rôle |
+|---|---|
+| `01_download` | LiDAR HD, BD TOPO, photo aérienne (IGN) et OpenStreetMap |
+| `02_rasters` | relief, surface, trait de côte |
+| `03_network` | réseau routier, sens, largeurs, altitudes, tunnels |
+| `03b_tetes` | recule chaque entrée de tunnel jusqu'au point où le LiDAR montre que la route est couverte |
+| `surface` | surface de roulement commune à toutes les voies (évite les marches aux carrefours) |
+| `trottoirs` | trottoirs, bordures, caniveaux et îlots, d'un seul tenant par niveau (appelé par `04_roads`) |
+| `separations`, `grillage` | mur, terrasse et grillage entre deux rues à des hauteurs différentes (appelés par `04_roads`) |
+| `04_roads`, `05_signs` | chaussées, tunnels, murs de soutènement, marquages, panneaux, barrières levantes, graphe de circulation |
+| `06*` | bâtiments (toits ajustés au LiDAR), ouvertures au passage des voies |
+| `07_terrain`, `08*` | terrain, arbres, bateaux, matières du sol |
+| `degage` | découpe tout ce qui entre dans le gabarit d'un véhicule |
+| `13_voitures` | voitures du trafic : faces invisibles retirées, cinq niveaux de détail (à part, à partir des GLB) |
+| `14_carte` | plan 2D du radar et du menu Pause, grille d'occultation |
+| `19_zones.py` | emprise de chaque morceau, lue par `app/zones.js` ; à relancer après `15_alleger.mjs` |
+| `15_alleger.mjs` | maillages allégés et niveaux de détail (`*_l.bin`), les seuls que l'application charge ; à relancer après toute modification des données |
+| `18_personnage` | personnage principal : corps MakeHuman, squelette et animations Mixamo (à part, données incluses dans `personnage/donnees`) |
+| `09_check` … `12_tunnels` | contrôles automatiques (`rayons` : lancer de rayons) |
+
+`10_gabarit` balaie le volume d'un véhicule sur chaque voie contre la géométrie réellement affichée. C'est lui qui signale un mur, un balcon, du terrain ou un panneau dans la chaussée. `08c_arbres --controle` compte les arbres qui traversent quelque chose. `10b_pietons` vérifie qu'aucune marche ni aucun dallage ne dépasse sur une chaussée. `11_roulement` mesure les secousses et l'étanchéité des tunnels, `12_tunnels` cherche tout objet étranger dans les tubes et les entrées qui dépassent du talus.
+
+Pour essayer la conduite sur toutes les voies avec la vraie physique, dans la console du navigateur :
+
+```js
+(await import('/essai.js')).default()
+```
+
+Six voitures au choix dans le garage de l'accueil (`GARAGE` et `NOMS` dans `app/main.js` ; une voiture ajoutée là reçoit son plateau toute seule). La Mercedes Classe E est dans `app/mercedes.js` : aiguilles, afficheur central et GPS (`ecran` dans `app/carte.js`) animés, plaque dessinée par `app/plaque.js` (`NUMERO`). Les radars automatiques (`app/radars.js`) contrôlent les deux sens de circulation : six viennent d'OpenStreetMap, les autres sont placés pour le jeu (liste `JEU`). `reglage` y fixe la tolérance et la durée du ralenti, et `app/essai_radars.js` les teste tous. Les vitesses du joueur se règlent dans `drive()` (`app/main.js`), celle du trafic avec `allure.k` (`app/traffic.js`), celle de la police dans `reglage` (`app/police.js`) ; `app/essai_vitesse.js` les mesure. `accident()`, dans le même fichier, lance le ralenti des gros chocs. La poursuite est dans `app/police.js` : `reglage` y fixe la taille de la zone, le temps pour semer ou se faire arrêter, et la vitesse du fourgon ; `app/essai_police.js` la mesure. Le fourgon se refait avec `python 17_police.py <fichier.glb>`. Les rétroviseurs des six voitures sont dans `app/retros.js` (`reglage` pour les couper ou changer leur cadence). Le modèle allégé de la Mercedes se refait avec `python pipeline/16_mercedes.py mercedes_e_class_w212.glb`.
+
+La BMW est dans `app/voiture.js` (modèle `app/modeles/bmw_x1.glb`), son combiné et son GPS dans `app/bord_bmw.js` : mise à l'échelle réelle, roues séparées, clignotants, feux de croisement.
+
+L'Abarth 500, la Cupra Born, la Volkswagen Polo Plus et la Porsche 911 GT3 Touring sont dans `app/autos.js` : une fiche par voiture (cotes, couleurs, places des plaques, rétroviseurs, feux) et un tableau de bord vivant chacune. Leurs modèles se refont avec `python pipeline/21_autos.py abarth <fichier.glb>` et `python pipeline/21_autos.py born <fichier.glb>` (de même `polo` et `porsche`). Le bruit de chaque motorisation (diesel, essence, six cylindres à plat, électrique) se règle dans `MOTEURS` (`app/son.js`) et `app/moteur.worklet.js`.
+
+| Touche | Action |
+|---|---|
+| Flèches ou ZQSD | accélérer, freiner, tourner |
+| Espace | frein à main : l'arrière décroche (drift), contre-braquer pour rattraper |
+| A, E | clignotant gauche, droit (retour automatique) |
+| X | feux de détresse |
+| L | feux de croisement (automatiques la nuit et en tunnel) |
+| M | son du moteur |
+| C | carte et itinéraire GPS |
+| V | changer de caméra : proche, éloignée, capot, conducteur |
+| N | morceau suivant |
+| B | allumer, couper la radio |
+| Échap, P | menu Pause : carte, réglages, graphismes, radio, commandes, sources |
+| R | revenir sur la route, voiture réparée |
+
+À pied :
+
+| Touche | Action |
+|---|---|
+| Flèches ou ZQSD | marcher |
+| Maj | courir |
+| Espace | sauter |
+| Glisser | tourner la caméra |
+| V | caméra proche, éloignée, ou à travers ses yeux |
+| T | descendre de la voiture, y remonter |
+
+Le personnage principal part d’un corps MakeHuman (CC0) ; le teint, la barbe, les cheveux, les lunettes et la chaîne sont produits par le calcul, sans photo. Il porte le squelette Mixamo de 65 os (`mixamorig:`). `python 18_personnage.py` (depuis `pipeline`, avec `numpy`, `scipy`, `pillow` et `numba`) écrit `app/modeles/personnage.glb` et ses quatre animations. `course` vient de Mixamo ; `marche`, `repos` et `saut` sont provisoires. Pour les deux premières, télécharger Walking ou Idle sur mixamo.com (FBX, Without Skin, 30 fps), puis `python 18_personnage.py ~/Downloads/Walking.fbx` (Blender nécessaire) : l’allure et la pose des pieds se règlent seules. Teintes, coiffure, barbe et vêtements se règlent dans `personnage/4_habille.py`. Les vitesses et la hauteur du saut sont dans `V`, et la caméra dans `VUES_M`, en haut et en bas de `app/personnage.js`.
+
+Le son est synthétisé (`app/son.js` : boîte 8 rapports, `app/moteur.worklet.js` : moteur diesel), sauf le moteur de la X1 et les carillons. Le diesel de la X1 vient d'un enregistrement fourni : `python pipeline/24_diesel.py enregistrement.wav` y suit le régime, en tire douze boucles à régime constant (ralenti, accélération, lâcher) et écrit `app/sons/x1.bin` et `x1.json`, que `moteur.worklet.js` fond entre elles selon le régime et l'accélérateur. Les carillons d'alerte sont des enregistrements (`app/sons` : `vw.mp3` pour la Polo et la Cupra Born, `bmw.mp3`, `porsche.mp3`) ; l'Abarth et la Mercedes ont un bip calculé.
+
+Pannes (`app/pannes.js`) : les chocs s'accumulent, et rouler longtemps à fond ou accélérer avec le frein à main fait chauffer le moteur ou la transmission. Le même carillon sonne tant que le frein à main est tiré, et une fois quand on dépasse la limitation (`rappel`). Le voyant passe à l'orange, puis au rouge, avec le carillon de la marque. Une surchauffe s'éteint en roulant doucement ; un choc se répare avec R ou en repassant par le garage. Seuils dans `reglage`.
+
+Postes de douane (`app/douane.js`), boulevard du Général Leclerc, boulevard du Jardin Exotique, boulevard Charles III (le grand, avec fourrière) et boulevard d'Italie : `SITES` fixe leur place, `POLICIERS` et `FOURGON` ce qui s'y trouve. Panneaux « Principauté de Monaco » aux entrées : `ENTREES` dans `app/frontiere.js`.
+
+Le trafic utilise cinq modèles. À moins de 42 m, ils gardent leurs textures (`app/modeles/trafic_*.webp`), leur habitacle et des vitres transparentes ; plus loin, une version plus simple prend le relais (`app/modeles/trafic.bin`). Pour les refaire depuis les GLB d'origine :
+
+```bash
+cd pipeline && ../venv/bin/python 13_voitures.py ~/Downloads && node 13_voitures.mjs
+```
+
+La largeur des chaussées est multipliée par `ELARGIR` (fin de `pipeline/config.py`, 2 par défaut, 1 pour la largeur estimée). Une façade, une voie voisine ou un virage serré limite l'élargissement. Après un changement, relancer `build_all.sh`.
+
+Accueil : le titre et les boutons sont dans `app/index.html` (`#load`), le survol du port dans `survolAccueil` (`app/main.js`). Les caméras de conduite sont réglées dans `VUES` (`app/main.js`).
+
+Garage (`app/garage.js`) : le bouton de l'accueil lance un vol jusqu'à une porte posée sur une façade du quai des États-Unis (`PORTE`, visible seulement pendant cette séquence), le rideau se lève et l'on entre dans une salle 3D. Les passages de la caméra sont dans `ouvre` (`cles`), les cadrages Véhicule, Couleur et Plaque dans `vue`. Peinture : vague dans `vernis` ; plaque : `retourne` et `frappe`. Échap passe le vol, puis revient à l'accueil.
+
+Radio : les morceaux sont dans `app/musique`. Pour en ajouter un, y copier le fichier et le déclarer dans `app/musique/liste.json` (fichier, titre, artiste, `gain` facultatif). Le lecteur est dans `app/radio.js`, le compteur de vitesse dans `app/cadran.js`.
+
+Chocs : `app/choc.js` calcule le rebond entre deux véhicules, `app/traffic.js` gère les voitures percutées et leur retour dans la circulation. Dans la console, `(await import('/essai.js')).chocs()` et `.files()` les contrôlent.
+
+Trafic : `app/ia.js` est le conducteur. Il trace d'avance une ligne continue de rue en rue, l'arrondit, puis décide dix fois par seconde (distance, feux, priorités, dépassement). Il évite les rues déjà pleines. `allure.k` dans `app/traffic.js` règle la vitesse générale. Contrôles, dans la console : `(await import('/essai_trafic.js')).default({ T: 60 })` pour les sauts, apparitions et bouchons, `(await import('/essai_rencontres.js')).feux()` pour les feux.
+
+Trottoirs : matériau par rue dans `pipeline/trottoirs.py` (`CLAIR` : dalles claires, `ROUGE` : bordures rouges et blanches). `(await import('/essai_trottoir.js')).default()` lance la voiture hors de la chaussée à 1 500 endroits et compte les chutes. Barrières levantes : `tickLevantes` dans `app/world.js`.
+
+Fluidité : `app/visible.js` écarte ce que les immeubles et le relief cachent, les arbres choisissent leur détail un par un, les ombres du décor sont gardées en mémoire et la définition de l'image s'ajuste pour viser 60 images par seconde. Le compteur est dans Pause, Réglages. Dans la console, `(await import('/essai.js')).occlusion()` vérifie que rien de visible ne disparaît et `.itineraires()` contrôle le GPS. La carte est dans `app/carte.js`.
+
+Brouillard et distance de vue (`app/brume.js`) : `REGLAGE.sol` est la distance, en mètres, où le décor se fond dans le ciel en voiture et à pied ; au-delà, rien n'est dessiné (`trier` dans `app/visible.js`). Plus petit = plus de brouillard et moins de calcul. En survol, la portée suit le recul de la caméra. 
+
+Qualité graphique (`app/qualite.js`, menu Pause, onglet Graphismes) : quatre niveaux, Low, Mid, High (par défaut) et Excellent, qui règlent ensemble douze éléments ; chacun peut aussi être changé seul. Le choix est gardé par le navigateur. Les valeurs de chaque niveau sont dans `ELEMENTS`. La résolution continue de s'ajuster pour tenir 60 images par seconde, entre la cible du niveau et un plancher.
+
+Bateaux : seuls ceux de moins de 10 m sont dessinés (`LONG_MAX` dans `app/world.js`).
+
+Ville par zones (`app/zones.js`) : sol, routes, immeubles et balcons sont découpés en 2 264 morceaux de 200 à 400 m. Un morceau est lu (extrait du fichier `.bin`, requête Range, que `serve.mjs` accepte) 200 m avant d'entrer dans le brouillard et rendu 500 m après en être sorti (`REGLAGE.avance`, `REGLAGE.garde`). En voiture, 55 à 95 Mo sont en mémoire sur les 304 de la ville. Le plan, les hauteurs du sol, les arbres et les panneaux restent chargés en entier : la conduite et le trafic en ont besoin partout. `M.zones.etat` dans la console donne les octets présents, lus et rendus.
+
+Le rendu (ombres douces, occlusion ambiante, brume, reflets, eau) est dans `app/rendu.js`, `app/world.js` et `app/textures.js`. La case « Effets de lumière » coupe les passes les plus coûteuses.
+
+Les parkings, leurs accès et les voies privées ne sont volontairement pas représentés.
+
+## Ce qui est mesuré, ce qui est interprété
+
+Le détail est dans l'application, bouton « Sources et précision ».
+
+Sources : IGN (licence ouverte Etalab 2.0), contributeurs OpenStreetMap (ODbL).
+
+Voiture : « [2020 BMW X1 xDrive 18d](https://sketchfab.com/3d-models/2020-bmw-x1-xdrive-18d-4ca3a2247af44e51919074565ed93486) » de Ddiaz Design, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), usage non commercial, modifiée (échelle, matières, roues séparées).
+
+Voiture : « [Mercedes E Class W212](https://sketchfab.com/3d-models/mercedes-e-class-w212-119c5e10733142b197aa53b86f6aeb04) » de Peter_D, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modifiée (matières, textures réduites, feux séparés, plaque, écrans).
+
+Voiture : « [2014 Abarth 500 1.4 16v](https://sketchfab.com/3d-models/2014-abarth-500-14-16v-a7fe3d6fa0a44c83a62f21853256d166) » de Ddiaz Design, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), usage non commercial, modifiée (échelle, organes séparés, plaques, compteurs, GPS).
+
+Voiture : « [2021 Volkswagen Polo Plus](https://sketchfab.com/3d-models/2021-volkswagen-polo-plus-7e0130019e1b4feea72f2daa2c0cfd78) » de [Ddiaz Design](https://sketchfab.com/ddiaz-design), sous licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (usage non commercial).
+
+Voiture : « [2022 Porsche 911 GT3 Touring (992)](https://sketchfab.com/3d-models/2022-porsche-911-gt3-touring-992-a76364a3d50c4d78912a28250cb57be5) » de [Ddiaz Design](https://sketchfab.com/ddiaz-design), sous licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (usage non commercial).
+
+Voiture : « [2022-2024 Cupra Born](https://sketchfab.com/3d-models/2022-2024-cupra-born-c41e05dde4244592898e62fae766e8a8) » de BloxBloger, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), usage non commercial, modifiée (échelle, triangles réduits de 961 000 à 246 000, organes séparés, plaques, écrans).
+
+Trafic (modèles simplifiés, textures remplacées par des couleurs) :
+
+- [2021 Tata Safari](https://sketchfab.com/3d-models/2021-tata-safari-3051714dba91468f9d3f4f15305c2541) de BHP3D, CC-BY-4.0
+- [Mersedes-Benz S-class W221](https://sketchfab.com/3d-models/mersedes-benz-s-class-w221-6b1c0ad55406406a8cf8177dc0a4f2b9) de Black Snow, CC-BY-4.0
+- [2023 Audi Q5 quattro S line Premium Plus 45 TFSI](https://sketchfab.com/3d-models/2023-audi-q5-quattro-s-line-premium-plus-45-tfsi-60fea790b21c48bcb379be2a6d2c1f81) de Ddiaz Design, CC-BY-NC-SA-4.0
+- [2016 Volkswagen Polo](https://sketchfab.com/3d-models/2016-volkswagen-polo-bab77902c638427bb85e68b6762a481f) de BHP3D, CC-BY-4.0
+- [2019 Skoda Karoq](https://sketchfab.com/3d-models/2019-skoda-karoq-7e359874ebe744158eddc37c9da8f487) de BHP3D, CC-BY-4.0

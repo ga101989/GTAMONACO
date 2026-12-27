@@ -1,0 +1,17 @@
+{
+ "station": "Corniche FM",
+ "titres": [
+  {
+   "fichier": "radhimaa.mp3",
+   "titre": "Radhimaa",
+   "artiste": "Sai Abhyankkar, Nargis, Ashna",
+   "gain": 1
+  },
+  {
+   "fichier": "senjudare.mp3",
+   "titre": "Senjudare",
+   "artiste": "Sai Abhyankkar, Harini, Adesh Krishna",
+   "gain": 1
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+// Réduit un maillage en gardant normales et teintes : node reduit.mjs <fichier> <triangles visés> <erreur m>. Lit et réécrit le fichier (index seulement).
+import fs from 'node:fs'; import { MeshoptSimplifier as S } from './meshopt_simplifier.module.js';
+await S.ready; const [f, n, e] = process.argv.slice(2), b = fs.readFileSync(f), [nv, ni] = new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + 8)); let o = b.byteOffset + 8; const lit = (T, k) => { const a = new T(b.buffer.slice(o, o + k * 4)); o += k * 4; return a; };
+const P = lit(Float32Array, nv * 3), A = lit(Float32Array, nv * 6), I = lit(Uint32Array, ni), [R] = S.simplifyWithAttributes(I, P, 3, A, 6, [.012, .012, .012, .02, .02, .02], null, n * 3, +e, ['ErrorAbsolute']); fs.writeFileSync(f, Buffer.from(R.buffer, R.byteOffset, R.byteLength));

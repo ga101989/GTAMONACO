@@ -1,0 +1,6 @@
+/* Contrôle des trajectoires (ia.js) : points où une voiture devrait tourner plus serré que r mètres, avec les rues en cause */
+export default function (r0 = 3.6, n = 4) {
+  const S = new Map(), T = window.M.traffic.C; let tot = 0, serre = 0;
+  for (const c of T) { const P = c.P; if (!P) continue; for (let i = 3; i < P.X.length - 3; i++) { tot++; const u = P.X[i] - P.X[i - 2], v = P.Z[i] - P.Z[i - 2], x = P.X[i + 2] - P.X[i], z = P.Z[i + 2] - P.Z[i], d = Math.abs(Math.atan2(u * z - v * x, u * x + v * z)), r = (Math.hypot(u, v) + Math.hypot(x, z)) / 2 / d; if (r < r0) { serre++; const k = Math.round(P.X[i] / 12) + '_' + Math.round(P.Z[i] / 12), o = S.get(k); if (!o || r < o.r) S.set(k, { r: +r.toFixed(2), i, c, x: Math.round(P.X[i]), z: Math.round(P.Z[i]) }); } } }
+  const L = [...S.values()].sort((a, b) => a.r - b.r); return { points: tot, serres: serre, lieux: L.length, r: L.map(o => o.r).join(' '), detail: L.slice(0, n).map(o => { const B = o.c.P.B, E = []; let e = null; for (let i = Math.max(0, o.i - 22); i < Math.min(B.length, o.i + 22); i++) if (B[i].e !== e) { e = B[i].e; E.push(`${i - o.i}:e${e.i} o${e.o} l${e.l} h${e.h} L${e.L.toFixed(0)} r${e.r}`); } return [o.r, o.x, o.z, E.join(' | '), B.slice(Math.max(0, o.i - 12), o.i + 13).map(p => p.x.toFixed(1) + ',' + p.z.toFixed(1)).join(' ')]; }) };
+}

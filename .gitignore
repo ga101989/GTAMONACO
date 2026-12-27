@@ -16,3 +16,9 @@ docs/CONVERSATION.md
 !/avatars.local/Alexander.glb
 !/avatars.local/Akira.glb
 dist/axel.html
+
+# Copies publiées par pipeline/20_publier.py : sans elles, le jeu lit app/data/.
+/app/ville/
+# Fichiers intermédiaires du pipeline, trop lourds pour GitHub.
+/app/data/roads.bin
+/app/data/terrain.bin

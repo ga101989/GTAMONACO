@@ -1,2 +1,4 @@
 dist/index.html linguist-generated=true -diff
 dist/monaco.json linguist-vendored=true -diff
+app/data/roads_l.bin filter=lfs diff=lfs merge=lfs -text
+app/data/terrain_l.bin filter=lfs diff=lfs merge=lfs -text

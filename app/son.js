@@ -1,17 +1,24 @@
 /* Son de la voiture conduite : boîte automatique 8 rapports (régime d'après la vitesse et l'accélérateur), moteur synthétisé
    dans moteur.worklet.js, crissement des pneus en glisse, écho dans les tunnels. Démarre au premier geste de l'utilisateur. */
-/* motorisations : km/h pour 1 000 tr/min à chaque rapport, régimes de passage, ralenti */
+/* motorisations : km/h pour 1 000 tr/min à chaque rapport, régimes de passage, ralenti ; rup : coupure du rupteur, mont : montée en régime à vide (tr/min par seconde) */
 const MOTEURS = {
-  diesel: { t: 0, KMH: [10, 16.4, 24, 32.5, 43, 54.6, 67.6, 83], haut: 3500, bas: 1900, retro: [1450, 1150], ral: 820 },
-  x1: { t: 4, KMH: [9.6, 15.8, 23.2, 31.5, 41.6, 52.8, 65.4, 80], haut: 2750, bas: 1750, retro: [1350, 1080], ral: 780 },      // enregistrement fourni (sons/x1.bin) : passages vers 2 300 à 2 700 tr/min
-  essence: { t: 1, KMH: [8.4, 14.6, 21.5, 29, 37.5], haut: 4700, bas: 2300, retro: [2000, 1350], ral: 880 },
-  flat6: { t: 3, KMH: [8.9, 13.3, 18, 22.5, 27.2, 32, 37.5], haut: 8600, bas: 3100, retro: [4100, 1700], ral: 950, max: 9000 },      // six cylindres à plat atmosphérique, 9 000 tr/min
+  diesel: { t: 0, KMH: [10, 16.4, 24, 32.5, 43, 54.6, 67.6, 83], haut: 3500, bas: 1900, retro: [1450, 1150], ral: 820, rup: 4600, mont: 3000 },
+  x1: { t: 4, KMH: [9.6, 15.8, 23.2, 31.5, 41.6, 52.8, 65.4, 80], haut: 2750, bas: 1750, retro: [1350, 1080], ral: 780, rup: 4300, mont: 2800 },      // enregistrement fourni (sons/x1.bin) : passages vers 2 300 à 2 700 tr/min
+  essence: { t: 1, KMH: [8.4, 14.6, 21.5, 29, 37.5], haut: 4700, bas: 2300, retro: [2000, 1350], ral: 880, rup: 6600, mont: 5200 },
+  flat6: { t: 3, KMH: [8.9, 13.3, 18, 22.5, 27.2, 32, 37.5], haut: 8600, bas: 3100, retro: [4100, 1700], ral: 950, max: 9000, rup: 9000, mont: 9500 },      // six cylindres à plat atmosphérique, 9 000 tr/min
   electrique: { t: 2, KMH: [13], haut: 1e9, bas: 1e9, retro: [0, 0], ral: 0 }      // un seul rapport, moteur à 16 000 tr/min
 }; let mot = MOTEURS.diesel;
 export function genre(g) { mot = MOTEURS[g] || MOTEURS.diesel; boite.n = 0; boite.unique = mot.KMH.length === 1; boite.regime = mot.ral; boite.max = mot.max || 4500; }
-export const boite = { n: 0, regime: 800, charge: 0, t: 0, max: 4500 };
+export const boite = { n: 0, regime: 800, charge: 0, t: 0, max: 4500, coupe: 0, pet: false };
+/* à l'arrêt, frein à main serré et pied sur l'accélérateur : moteur à vide, il grimpe jusqu'au rupteur, qui coupe l'injection
+   quelques centièmes de seconde (le régime retombe, puis remonte : rupteur qui claque). Pas de rupteur sur l'électrique */
 export function regime(dt, v, gaz, frein) {
-  const b = boite, k = Math.abs(v) * 3.6, cible = gaz ? 1 : 0; b.charge += (cible - b.charge) * Math.min(1, dt * (gaz ? 6 : 9)); b.t -= dt; const { KMH, haut: H, bas, retro, ral } = mot; let r = k / KMH[b.n] * 1000;
+  const b = boite; if (frein && gaz && Math.abs(v) < 1.5 && mot.rup) {
+    b.n = 0; b.t = .3; b.coupe -= dt;
+    if (b.coupe > 0) { b.charge = 0; b.regime -= mot.rup * 1.6 * dt; }
+    else { b.charge += (1 - b.charge) * Math.min(1, dt * 14); b.regime = Math.min(mot.rup, Math.max(b.regime, mot.ral) + mot.mont * dt * (1.15 - .5 * b.regime / mot.rup)); if (b.regime >= mot.rup) { b.coupe = .035 + Math.random() * .02; b.pet = true; } }
+    return b;
+  } b.coupe = 0; const k = Math.abs(v) * 3.6, cible = gaz ? 1 : 0; b.charge += (cible - b.charge) * Math.min(1, dt * (gaz ? 6 : 9)); b.t -= dt; const { KMH, haut: H, bas, retro, ral } = mot; let r = k / KMH[b.n] * 1000;
   if (b.t <= 0) { const haut = gaz ? H - b.n * 90 : bas; if (r > haut && b.n < KMH.length - 1) { b.n++; b.t = .45; } else if (b.n > 0 && (r < (gaz ? retro[0] : retro[1]))) { b.n--; b.t = .3; } r = k / KMH[b.n] * 1000; }
   const patine = ral && ral + (gaz && b.n === 0 ? 900 * b.charge : 0), but = Math.max(patine, r); b.regime += (but - b.regime) * Math.min(1, dt * (but > b.regime ? 5.5 : 7)); if (b.t > .2) b.charge *= .82; return b;
 }
@@ -27,7 +34,8 @@ export function demarrer() {
   }).catch(e => { console.warn('Son indisponible :', e.message); });
 }
 export function joue(actif, glisse, tunnel) {
-  if (!noeud) return; if (!actif) { klaxon(false, true); sirene(null); silence(); } const t = ctx.currentTime, on = actif && !muet && !document.hidden; noeud.parameters.get('regime').value = boite.regime * (lent ? .5 : 1); noeud.parameters.get('charge').value = boite.charge; noeud.parameters.get('genre').value = mot.t; noeud.parameters.get('glisse').value = on ? glisse : 0;
+  if (!noeud) return; if (!actif) { klaxon(false, true); sirene(null); silence(); } const t = ctx.currentTime, on = actif && !muet && !document.hidden; noeud.parameters.get('regime').value = boite.regime * (lent ? .5 : 1); noeud.parameters.get('charge').value = boite.charge; noeud.parameters.get('genre').value = mot.t; noeud.parameters.get('glisse').value = on ? glisse : 0; noeud.parameters.get('coupe').value = boite.coupe > 0 ? 1 : 0;
+  if (boite.pet) { boite.pet = false; if (on && (mot.t === 1 || mot.t === 3) && Math.random() < .6) lance(bufs?.pet, .22 + Math.random() * .25, .75 + Math.random() * .5); }      // pétarade d'échappement à la coupure (essence)
   const al = t < finAl - .1 ? .38 : 1; volume.gain.setTargetAtTime(on ? (.34 + .3 * boite.charge) * al : 0, t, .08);      // le moteur s'efface pendant un carillon
   echo.gain.setTargetAtTime(tunnel ? .55 : 0, t, .25);
 }
@@ -37,7 +45,7 @@ export const etat = () => ({ ctx, noeud, volume, muet });
 function bruits() {
   const f = ctx.sampleRate, fait = (d, g) => { const n = d * f | 0, b = ctx.createBuffer(1, n, f), x = b.getChannelData(0); let l = 0, m = 0; for (let i = 0; i < n; i++) { const r = Math.random() * 2 - 1; l += (r - l) * .16; x[i] = g(i / f, r, l); m = Math.max(m, Math.abs(x[i])); } for (let i = 0; i < n; i++) x[i] /= m; return b; }, S = (h, t) => Math.sin(6.2832 * h * t);
   const relais = (h, k) => fait(.07, (t, r) => r * Math.exp(-t * 1400) + .8 * S(h, t) * Math.exp(-t * 210) + .4 * S(h * 1.83, t) * Math.exp(-t * 330) + k * S(185, t) * Math.exp(-t * 95));
-  return { bip: fait(.75, (t) => Math.min(1, t * 400) * (S(880, t) + .35 * S(1760, t)) * Math.exp(-t * 7)), flash: fait(1.1, (t, r) => 1.4 * r * Math.exp(-t * 90) + .9 * S(120, t) * Math.exp(-t * 45) + (t > .4 ? 1.1 * r * Math.exp(-(t - .4) * 90) : 0) + .1 * S(5200 + 900 * t, t) * Math.min(1, t * 6) * Math.exp(-t * 2.6)), tic: relais(2350, .35), tac: relais(1650, .5), choc: fait(.9, (t, r, l) => 2.2 * l * Math.exp(-t * 11) + 1.5 * S(68 - 30 * t, t) * Math.exp(-t * 14) + .5 * r * Math.exp(-t * 30) + (.2 * S(420, t) + .15 * S(767, t) + .1 * S(1310, t)) * Math.exp(-t * 9)) };
+  return { bip: fait(.75, (t) => Math.min(1, t * 400) * (S(880, t) + .35 * S(1760, t)) * Math.exp(-t * 7)), flash: fait(1.1, (t, r) => 1.4 * r * Math.exp(-t * 90) + .9 * S(120, t) * Math.exp(-t * 45) + (t > .4 ? 1.1 * r * Math.exp(-(t - .4) * 90) : 0) + .1 * S(5200 + 900 * t, t) * Math.min(1, t * 6) * Math.exp(-t * 2.6)), pet: fait(.1, (t, r, l) => (1.7 * l + .45 * r) * Math.exp(-t * 52) + .9 * S(78, t) * Math.exp(-t * 38)), tic: relais(2350, .35), tac: relais(1650, .5), choc: fait(.9, (t, r, l) => 2.2 * l * Math.exp(-t * 11) + 1.5 * S(68 - 30 * t, t) * Math.exp(-t * 14) + .5 * r * Math.exp(-t * 30) + (.2 * S(420, t) + .15 * S(767, t) + .1 * S(1310, t)) * Math.exp(-t * 9)) };
 }
 function lance(b, v, vit = 1) { if (!bufs || muet || document.hidden) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = vit; g.gain.value = v; s.connect(g).connect(sortie); s.start(); }
 /* klaxon à deux tons (la et do dièse graves), comme sur une berline ; tenu tant que la touche est enfoncée,

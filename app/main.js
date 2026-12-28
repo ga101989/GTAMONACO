@@ -309,11 +309,21 @@ let pr = 0; const ratio = v => { v = Math.min(devicePixelRatio, v); if (Math.abs
 let mer = true; addEventListener('resize', () => { size(); mesureGarage(); image(); });
 /* ---------- boucle ---------- */
 /* fluidité : la définition de l'image s'ajuste pour tenir 60 images par seconde. Elle remonte par essais espacés, de plus en plus rares s'ils échouent. */
-const dirA = new THREE.Vector3(), posA = new THREE.Vector3(9e9), G = { t: [], cible: 1.6, min: .85, qmin: .5, essai: 0, attente: 8, avant: 0 };
+const dirA = new THREE.Vector3(), posA = new THREE.Vector3(9e9), G = { t: [], cible: 1.6, min: .85, qmin: .5, essai: 0, attente: 8, avant: 0, bride: false, doute: null };
 function regule(ms, t) {
   if (ms > 70) return void (G.t = []);      // onglet en arrière-plan ou chargement : mesure sans valeur
   G.t.push(ms); if (G.t.length < 50) return; const T = G.t.sort((a, b) => a - b), m = T.slice(5, 45).reduce((a, b) => a + b) / 40; G.t = []; ema = m;
-  if (m > 18) { if (G.essai) { G.attente = Math.min(120, G.attente * 2.5); G.essai = 0; ratio(G.avant); } else if (pr > G.min + .01) ratio(Math.max(G.min, pr * Math.max(.75, Math.min(.92, 16 / m)))); else q = Math.max(G.qmin, q - .15); G.dernier = t; }
+  /* Sur batterie faible, le navigateur bride l'affichage à 30 images par seconde : baisser la définition n'y change rien.
+     Si la cadence reste collée à 33,3 ms après deux baisses, on rend sa netteté à l'image et on vise 30. */
+  if (G.bride && m < 25) G.bride = false;
+  const cale = !G.bride && Math.abs(m - 33.3) < .8 && T[44] - T[5] < 4;
+  if (!cale) G.doute = null;
+  else if (!G.essai) {
+    G.doute ??= { pr, q, n: 0 };
+    if (G.doute.n >= 2 || G.doute.n && pr <= G.min + .01) { const d = G.doute; G.bride = true; G.doute = null; q = d.q; ratio(d.pr); G.dernier = t; return; }
+    G.doute.n++;
+  }
+  if (m > (G.bride ? 36 : 18)) { if (G.essai) { G.attente = Math.min(120, G.attente * 2.5); G.essai = 0; ratio(G.avant); } else if (pr > G.min + .01) ratio(Math.max(G.min, pr * Math.max(.75, Math.min(.92, (G.bride ? 32 : 16) / m)))); else q = Math.max(G.qmin, q - .15); G.dernier = t; }
   else { if (G.essai) { G.essai = 0; G.dernier = t; } if (t - (G.dernier || 0) > G.attente * 1000) { if (q < 1) q = Math.min(1, q + .15); else if (pr < Math.min(devicePixelRatio, G.cible) - .02) { G.avant = pr; G.essai = 1; ratio(pr * 1.12); } G.dernier = t; } }
 }
 /* tout ce qui roule, dans un tableau gardé d'une image à l'autre */
@@ -324,7 +334,7 @@ let nI = 0, tI = 0, last = 0, ema = 16, q = 1; export function step(reel) {
 }
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.1, (t - last) / 1000 || .016); last = t; if (document.hidden || pause) return; if (ips) { nI++; if (t - tI > 500) { $('#ips').textContent = Math.round(nI * 1000 / (t - tI)) + ' fps'; nI = 0; tI = t; } } if (frame > 200) regule(dt * 1000, t); step(dt); }
 /* qualité graphique (qualite.js) : appliquée avant le chargement, puis une fois la ville et le trafic en place */
-const QC = { R, rendu, G, ombres: ombresQ, trafic: () => traffic, taille: () => { if (!QC.pret) return; Object.assign(G, { t: [], essai: 0, attente: 8 }); q = 1; const v = Math.min(devicePixelRatio, G.cible); if (Math.abs(v - pr) > .01) ratio(v); else size(); } };
+const QC = { R, rendu, G, ombres: ombresQ, trafic: () => traffic, taille: () => { if (!QC.pret) return; Object.assign(G, { t: [], essai: 0, attente: 8, doute: null }); q = 1; const v = Math.min(devicePixelRatio, G.cible); if (Math.abs(v - pr) > .01) ratio(v); else size(); } };
 /* menu ouvert : le jeu est figé, mais l'image derrière montre le réglage choisi, le temps que les morceaux de ville manquants arrivent */
 let fin = 0, tour = 0; function apercu() { coupe = true; image(); fin = performance.now() + 8000; tour ||= requestAnimationFrame(suite); }
 let vus = 0; function suite() { tour = 0; if (!pause || performance.now() > fin) return void (vus = 0); if (frame % 2) decorNeuf = true; image(); if (zones.manque(cam.position, brume.portee()).length) vus = 0; else if (++vus > 24) return void (vus = 0); tour = requestAnimationFrame(suite); }

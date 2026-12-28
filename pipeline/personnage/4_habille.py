@@ -113,7 +113,7 @@ if axel:
         peau*=1-(np.where((M>0)&(z>.07),pas(ray,ray*.45,d_),0)[...,None]*np.array([.50,.66,.70]))
     # Teinte de fond des sourcils ; les poils sont ajoutés plus bas.
     from visage import sourcil
-    peau=peau*(1-.58*(fond:=np.where(tete&(z>.10),pas(-.0022,.0024,sourcil(p)+.0005*bruit),0)[...,None]))+.58*fond*lin(np.array([92,67,51])/255)
+    peau=peau*(1-.58*(fond:=np.where(tete&(z>.10),pas(-.0022,.0024,sourcil(p)+.0005*bruit)*pas(.0165,.0215,np.abs(p[...,0])),0)[...,None]))+.58*fond*lin(np.array([92,67,51])/255)
 else:
     rouge=tete&(p[...,2]>.10); lv=np.where(rouge&(M>0),pas(.0015,-.0015,(np.sqrt((np.abs(p[...,0])/.0262)**2+((p[...,1]-1.5785)/.0095)**2)-1)*.0095),0)[...,None]; peau=peau*(1-.55*lv)+.55*lv*lin(np.array([124,76,68])/255)
 idx=distance_transform_edt(M==0,return_distances=False,return_indices=True); peau=peau[idx[0],idx[1]]

@@ -74,9 +74,9 @@ def pas(a, b, x):
 def sourcil(p):
     """Distance signée (positive dedans) au contour d'un sourcil fourni, presque droit."""
     x, y = np.abs(p[..., 0]), p[..., 1]
-    bas = np.interp(x, [.014, .024, .040, .052, .064, .073], [1.6925, 1.6930, 1.6950, 1.6952, 1.6912, 1.6860])
-    haut = np.interp(x, [.014, .024, .040, .052, .064, .073], [1.7000, 1.7035, 1.7053, 1.7038, 1.6972, 1.6880])
-    return np.minimum(np.minimum(y-bas, haut-y), np.minimum((x-.0145)*.6, (.0715-x)*.6))
+    bas = np.interp(x, [.015, .024, .038, .048, .057, .0645], [1.6925, 1.6930, 1.6950, 1.6952, 1.6912, 1.6860])
+    haut = np.interp(x, [.015, .024, .038, .048, .057, .0645], [1.7000, 1.7035, 1.7053, 1.7038, 1.6972, 1.6880])
+    return np.minimum(np.minimum(y-bas, haut-y), np.minimum((x-.0155)*.6, (.0635-x)*.6))
 
 
 def deplace(p):

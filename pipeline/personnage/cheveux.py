@@ -143,7 +143,7 @@ def sourcils_axel(seme, surface, piece, poids, rng):
     # À la tête du sourcil les poils montent ; ils se couchent ensuite vers la tempe.
     couche = pas(.014, .036, x)
     d0 = np.c_[s*(.25+.95*couche), 1-1.05*couche-.45*pas(.045, .065, x), 0*x]+rng.normal(0, .16, r.shape)
-    lg = (.0062+.0018*couche)*rng.uniform(.7, 1.15, len(r))
+    lg = (.0062+.0018*couche)*(1-.45*pas(.048, .062, x))*rng.uniform(.7, 1.15, len(r))   # plus courts vers la tempe
     ht = rng.uniform(.0006, .0016, len(r))
     C, H = courbes(r, surface, lambda q, t: d0, lg, lambda t: ht*pas(0, .5, t), 4)
     ruban(piece, poids, 'poils', C, H, rng.uniform(.0005, .0009, len(r)), rng.choice([3, 5, 7], len(r)), True, .2, rng)

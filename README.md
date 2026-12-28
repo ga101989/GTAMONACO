@@ -183,3 +183,5 @@ Trafic (modèles simplifiés, textures remplacées par des couleurs) :
 - [2023 Audi Q5 quattro S line Premium Plus 45 TFSI](https://sketchfab.com/3d-models/2023-audi-q5-quattro-s-line-premium-plus-45-tfsi-60fea790b21c48bcb379be2a6d2c1f81) de Ddiaz Design, CC-BY-NC-SA-4.0
 - [2016 Volkswagen Polo](https://sketchfab.com/3d-models/2016-volkswagen-polo-bab77902c638427bb85e68b6762a481f) de BHP3D, CC-BY-4.0
 - [2019 Skoda Karoq](https://sketchfab.com/3d-models/2019-skoda-karoq-7e359874ebe744158eddc37c9da8f487) de BHP3D, CC-BY-4.0
+
+Les écrans GPS intégrés affichent la caméra de recul en vue conducteur dès que la voiture recule. La caméra reste active une seconde après la sortie de marche arrière, puis la carte revient automatiquement. Le GPS portable de l’Abarth conserve sa carte. Le rendu est partagé dans `app/recul.js`.

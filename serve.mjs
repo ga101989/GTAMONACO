@@ -7,6 +7,11 @@ http.createServer((q, r) => {
   if (p.endsWith('/')) p += 'index.html';
   const f = path.join(root, p); if (!f.startsWith(root + path.sep)) { r.writeHead(403).end(); return; }
   fs.stat(f, (e, s) => {
+    // Sans publication locale, ville.js utilise les données de app/data.
+    if (e?.code === 'ENOENT' && p === '/ville/version.json') {
+      r.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return r.end('{}');
+    }
     if (e || !s.isFile()) { r.writeHead(404).end('introuvable'); return; }
     const h = { 'Content-Type': mime[path.extname(f)] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache', 'Last-Modified': s.mtime.toUTCString() };
     const m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || '');

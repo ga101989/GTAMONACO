@@ -11,7 +11,7 @@ import * as radars from './radars.js';
 import * as police from './police.js'; import * as heros from './personnage.js'; import { cree as creeGarage, vernis } from './garage.js';
 import { indexRoads, ground, roadsAt, dansTunnel, Traffic, chargeModeles, carGeo, carMat, socle } from './traffic.js';
 import { Rendu, ombresDouces, ombres } from './rendu.js';
-import { preparer, trier, masque, voitMer, ordre } from './visible.js'; import { brancheOcclusion } from './champ.js'; import { regroupe, unePasse } from './lots.js'; import { compacte, affine } from './quantifie.js'; import * as toits from './toits.js'; import * as herbe from './herbe.js'; import * as brume from './brume.js'; import * as zones from './zones.js'; import * as qualite from './qualite.js'; import * as casino from './casino.js'; import * as laveur from './laveur.js'; import * as douane from './douane.js';
+import { preparer, trier, masque, voitMer, ordre } from './visible.js'; import { brancheOcclusion } from './champ.js'; import { regroupe, unePasse } from './lots.js'; import { compacte } from './quantifie.js'; import * as toits from './toits.js'; import * as herbe from './herbe.js'; import * as brume from './brume.js'; import * as zones from './zones.js'; import * as qualite from './qualite.js'; import * as casino from './casino.js'; import * as laveur from './laveur.js'; import * as douane from './douane.js';
 ombresDouces();
 const $ = s => document.querySelector(s), cvs = $('#c');
 const R = new THREE.WebGLRenderer({ canvas: cvs, antialias: false, powerPreference: 'high-performance', reversedDepthBuffer: true });
@@ -55,7 +55,7 @@ const majPlaques = () => x1?.setPlaque?.({ pays: perso.pays, numero: perso.numer
 /* dans le garage, chaque changement se voit : vague de peinture, plaque qui se retourne, plaque qui réagit à la frappe */
 function teinte(net) { const a = x1 && garage?.teinte(x1); if (perso.couleur) x1?.setColor?.(perso.couleur); if (a && !net) garage.vague(x1, a); }
 async function prendre(id) {
-  auto = id; document.querySelectorAll('#gar input').forEach(b => b.checked = b.value === id); const J = [$('#jouer'), $('#g-jouer')].filter(Boolean); nomGarage(id); garage?.choisit(id); try { localStorage.setItem('voiture', id); } catch { }
+  auto = id; document.querySelectorAll('#gar input').forEach(b => b.checked = b.value === id); const J = [$('#jouer'), $('#g-jouer')].filter(Boolean); titreGarage(NOMS[id]); garage?.choisit(id); try { localStorage.setItem('voiture', id); } catch { }
   J.forEach(b => b.disabled = true); try { const x = await amene(id); if (auto === id) { installe(x); garage?.presente(id, x); } } catch (e) { console.warn('Modèle de la voiture indisponible :', e.message); if (auto === id) $('#gm2').textContent = 'Cette voiture n’a pas pu être chargée. Choisis-la à nouveau pour réessayer.'; if (auto === id && !x1) return; } if (auto === id) J.forEach(b => b.disabled = false);
 }
 /* écran d'accueil : la ville vue du large au petit matin, la caméra tourne lentement autour du port */
@@ -65,19 +65,48 @@ function survolAccueil(dt) { if (!calme) tA += dt; const o = orbite(); ctl.targe
 /* garage : bouton de l'accueil -> vol jusqu'à la porte -> salle (garage.js). Construit en arrière-plan peu après la ville */
 let garage = null, garagePret = null; const NOMS = { bmw: 'BMW X1', mercedes: 'Mercedes Classe E', abarth: 'Abarth 500', born: 'Cupra Born', polo: 'Volkswagen Polo', porsche: 'Porsche 911 GT3' };
 function voile(o, ms) { const e = $('#voile'); e.style.transitionDuration = ms + 'ms'; e.style.opacity = o; }
-function nomGarage(id) { const e = $('#g-nom'); if (!e || e.textContent === NOMS[id]) return; e.textContent = NOMS[id]; e.classList.remove('vient'); void e.offsetWidth; e.classList.add('vient'); }
+function titreGarage(nom) { const e = $('#g-nom'); if (!e || e.textContent === nom) return; e.textContent = nom; e.classList.remove('vient'); void e.offsetWidth; e.classList.add('vient'); }
 const creerGarage = () => garagePret ??= (async () => {
   const g = creeGarage({ R, cam, scene, rendu, ctl, noms: Object.keys(GARAGE), y: ground(-64, 86.3).y, calme, voile, clic: on => { if (!son.estMuet()) son.clic(on); } }); garage = rendu.garage = g; g.range2 = () => { if (x1) scene.add(x1.me); }; await Promise.all([g.prepare(), x1 && g.compile(x1)]); g.chauffe(); if (x1 && !g.actif) g.chauffe(x1);
   g.entree = () => { const G = $('#garage'); G.classList.remove('vol'); $('#g-pan').inert = false; mesureGarage(); $('#gar input:checked')?.focus({ preventScroll: true }); for (const id of Object.keys(GARAGE)) if (id !== auto) setTimeout(() => garage === g && amene(id).then(async x => { if (id !== auto) { if (perso.couleur) x.setColor?.(perso.couleur); x.setPlaque?.({ pays: perso.pays, numero: perso.numero }); } await g.compile(x); if (garage !== g || !g.actif) return; if (!g.stand(id).x) g.chauffe(x); g.presente(id, x); }).catch(() => { }), 2600); };
   return g;
 })().catch(e => { garagePret = null; throw e; });
-function mesureGarage() { if (!garage) return; const r = $('#g-pan').getBoundingClientRect(), large = innerWidth > 820; garage.E.libre = { g: large ? r.right : 0, b: large ? 0 : innerHeight - r.top }; }
+function mesureGarage() {
+  if (!garage) return;
+  // Mesurer le panneau sans la translation de son animation d'entrée.
+  const panneau = $('#g-pan'), droite = panneau.offsetLeft + panneau.offsetWidth;
+  const enBas = droite + panneau.offsetLeft >= innerWidth;
+  garage.E.libre = enBas ? { g: 0, b: innerHeight - panneau.offsetTop } : { g: droite, b: 0 };
+}
 async function ouvreGarage() {
   const b = $('#b-garage'); if (b.disabled) return; b.disabled = true; son.demarrer(); try { await creerGarage(); } catch (e) { console.warn('Garage indisponible :', e.message); b.disabled = false; return; } b.disabled = false; if (!accueil || garage.actif && garage.E.phase !== 'sortie') return;
-  $('#load').classList.add('part'); $('#load').inert = true; const G = $('#garage'); G.hidden = false; G.classList.add('vol'); $('#g-pan').inert = true; ongletGarage('vehicule'); nomGarage(auto); traffic.degage(-62, 95, 48); garage.ouvre(auto); if (x1) garage.presente(auto, x1); else prendre(auto); if (!garage.seul) $('#g-passer').focus({ preventScroll: true });
+  $('#load').classList.add('part'); $('#load').inert = true; const G = $('#garage'); G.hidden = false; G.classList.add('vol'); $('#g-pan').inert = true; ongletGarage('vehicule'); traffic.degage(-62, 95, 48); garage.ouvre(auto); if (x1) garage.presente(auto, x1); else prendre(auto); if (!garage.seul) $('#g-passer').focus({ preventScroll: true });
 }
 function fermeGarage() { if (garage?.E.phase !== 'dedans') return; garage.sort(orbite); $('#garage').hidden = true; setTimeout(() => { $('#load')?.classList.remove('part'); if ($('#load')) { $('#load').inert = false; $('#b-garage').focus({ preventScroll: true }); } }, calme ? 300 : 1500); }
-function ongletGarage(o) { document.querySelectorAll('#g-onglets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.o === o)); for (const [k, id] of [['vehicule', '#gar'], ['couleur', '#col'], ['plaque', '#pla']]) $(id).hidden = k !== o; garage?.onglet(o); mesureGarage(); }
+function ongletGarage(o) {
+  document.querySelectorAll('#g-onglets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.o === o));
+  for (const [k, id] of [['vehicule', '#gar'], ['couleur', '#col'], ['plaque', '#pla'], ['personnage', '#g-personnage']]) $(id).hidden = k !== o;
+  garage.onglet(o);
+  if (o === 'personnage') {
+    $('#g-zoom').textContent = 'Voir le visage';
+    montrePersonnage();
+  } else titreGarage(NOMS[auto]);
+  mesureGarage();
+}
+let demandePersonnage = 0;
+async function montrePersonnage(choix) {
+  const demande = ++demandePersonnage, info = $('#g-info');
+  titreGarage((choix ?? heros.personnage).nom);
+  info.textContent = 'Chargement…';
+  const me = await ameneHeros(choix);
+  if (demande !== demandePersonnage || garage?.E.onglet !== 'personnage' || garage.E.phase !== 'dedans' || $('#garage').hidden) return;
+  const actif = heros.personnage, apercu = heros.apercu();
+  document.querySelectorAll('#g-portraits input').forEach(b => b.checked = !!apercu && b.value === actif.id);
+  titreGarage(actif.nom);
+  info.textContent = me ? '' : 'Échec du chargement. Réessaie.';
+  garage.presentePersonnage(apercu);
+  mesureGarage();
+}
 function partGarage() { if (garage?.E.phase !== 'dedans' || !x1) return; $('#garage').hidden = true; pannes.repare(x1.id); son.demarrer(); garage.part(() => $('#jouer').onclick()); }
 /* garage pendant la partie : depuis le menu pause, on entre directement dans la salle, la ville reste figée derrière ;
    « Retour au jeu » rend la partie telle quelle, « Prendre la route » répare et repart en voiture de l'endroit où l'on était */
@@ -88,12 +117,12 @@ async function garageEnJeu() {
   const [g] = await Promise.all([creerGarage().catch(e => { console.warn('Garage indisponible :', e.message); return null; }), new Promise(f => setTimeout(f, 240))]); b.disabled = false;
   if (!g) { auGarage = null; voile(0, 300); return; }
   pause = false; $('#pause').hidden = true; $('#ui').hidden = true; $('#labels').hidden = true; son.joue(false, 0, false);
-  const G = $('#garage'); G.hidden = false; G.classList.remove('vol'); $('#g-retour').lastChild.textContent = 'Retour au jeu'; $('#gm2').textContent = ''; ongletGarage('vehicule'); nomGarage(auto); g.ouvre(auto, true); if (x1) g.presente(auto, x1); else prendre(auto); voile(0, 420);
+  const G = $('#garage'); G.hidden = false; G.classList.remove('vol'); $('#g-retour').lastChild.textContent = 'Retour au jeu'; $('#gm2').textContent = ''; ongletGarage('vehicule'); g.ouvre(auto, true); if (x1) g.presente(auto, x1); else prendre(auto); voile(0, 420);
 }
 function quitteGarageJeu(roule) {
   const g = garage, s = auGarage; if (!s || g?.E.phase !== 'dedans' || roule && !x1) return; $('#garage').hidden = true;
   const fin = () => {
-    auGarage = null; cam.position.copy(s.p); cam.quaternion.copy(s.q); ctl.target.copy(s.l); cam.fov = s.fov; cam.updateProjectionMatrix(); $('#ui').hidden = false; $('#labels').hidden = false; ctl.enabled = mode === 'fly';
+    auGarage = null; cam.position.copy(s.p); cam.quaternion.copy(s.q); ctl.target.copy(s.l); cam.fov = s.fov; cam.updateProjectionMatrix(); $('#ui').inert = false; $('#ui').hidden = false; $('#labels').hidden = false; ctl.enabled = mode === 'fly';
     if (roule) setMode('drive', mode === 'drive' ? car : mode === 'walk' ? wk : ctl.target); else if (x1 !== s.x && mode === 'drive') poser(car.x, car.z);
     if (ego) { ego.visible = mode === 'drive' || voitureSortie; if (ego.visible) { ego.position.set(car.x, car.y + .02, car.z); ego.rotation.set(car.p, car.h, -car.r, 'YXZ'); } }
     if (mode === 'drive') son.demarrer(); camInit = coupe = true; shadowDirty = 3; document.activeElement?.blur?.();
@@ -110,7 +139,19 @@ let arrivee = 0; const arrive = (x, y, z) => { if (accueil || arrivee || zones.e
 const vA = new THREE.Vector3(), attend = loin => { if (!zones.enPlace(cam.position, 200) && performance.now() - arrivee < 9000) { zones.suivre(cam.position, loin, true); car.v = 0; return; } arrivee = 0; coupe = decorNeuf = true; voile(0, 350); setTimeout(() => arrivee || ($('#voile p').hidden = true), 360); };
 const poser = (x, z) => { Object.assign(car, onRoad(x, z), { v: 0, st: 0, p: 0, r: 0, vy: 0, vl: 0, w: 0, ad: 1 }); car.gy = car.y; camInit = true; traffic?.degage(car.x, car.z); arrive(car.x, car.y, car.z); };
 /* le personnage se charge en arrière-plan peu après la ville, ou dès qu'on veut marcher */
-let heroPret = null; const ameneHeros = () => heroPret ??= heros.charge().then(me => { unePasse(me); affine(me); scene.add(me); omb.autos.children.push(me); return R.compileAsync?.(me, cam, scene); }).catch(e => { heroPret = null; console.warn('Personnage indisponible :', e.message); });
+async function ameneHeros(choix) {
+  try {
+    const me = await heros.charge(choix);
+    if (!me) return;
+    const nouveau = !me.parent;
+    if (nouveau) { scene.add(me); omb.autos.children.push(me); }
+    if (nouveau || choix) {
+      shadowDirty = 3;
+      R.compileAsync?.(me, cam, scene).catch(e => console.warn('Préparation du personnage :', e.message));
+    }
+    return me;
+  } catch (e) { console.warn('Personnage indisponible :', e.message); }
+}
 /* remonter : la voiture repart de l'endroit exact où elle est garée */
 const presVoiture = () => mode === 'walk' && voitureSortie && Math.hypot(wk.x - car.x, wk.z - car.z) < 3.6 && Math.abs(wk.y - car.y) < 2;
 function remonter() { const { x, y, z, h, e, gy } = car; setMode('drive', car); Object.assign(car, { x, y, z, h, e, gy }); camInit = true; }
@@ -238,13 +279,26 @@ function montre(n) {
   onglet = n; for (const b of T0) { const o = b.id === 't-' + n; b.setAttribute('aria-selected', o); b.tabIndex = o ? 0 : -1; $('#' + b.getAttribute('aria-controls')).hidden = !o; } $('#pause').classList.toggle('clair', n === 'reglages' || n === 'graphismes' || n === 'radio'); $('#labels').hidden = n !== 'reglages' && n !== 'graphismes' && pause;
   if (n === 'carte') { GC ??= carte.grande($('#gc'), moi, itineraire); itineraire(); GC.centre(); } if (n === 'sources' && !$('#v-sources').firstChild) fetch('sources.html').then(r => { if (!r.ok) throw Error(r.status); return r.text(); }).then(t => $('#v-sources').innerHTML = t).catch(() => $('#v-sources').textContent = 'Les sources n’ont pas pu être chargées. Recharge la page pour réessayer.');
 }
-function ouvrir(n = onglet) { if (pause) return; retour = document.activeElement; pause = true; for (const k in K) K[k] = false; busy = null; ctl.enabled = false; son.joue(false, 0, false); $('#sn').checked = !son.estMuet(); { const c = !!police.etat(); $('#pgar').disabled = c; $('#pgar').title = c ? 'Garage fermé pendant une poursuite' : 'Changer de voiture, de couleur ou de plaque'; } $('#ui').inert = true; $('#pause').hidden = false; montre(n); $('#t-' + n).focus({ preventScroll: true }); }
+function ouvrir(n = onglet) { if (pause) return; retour = document.activeElement; pause = true; for (const k in K) K[k] = false; busy = null; ctl.enabled = false; son.joue(false, 0, false); $('#sn').checked = !son.estMuet(); { const c = !!police.etat(); $('#pgar').disabled = c; $('#pgar').title = c ? 'Garage fermé pendant une poursuite' : 'Changer de personnage, de voiture, de couleur ou de plaque'; } $('#ui').inert = true; $('#pause').hidden = false; montre(n); $('#t-' + n).focus({ preventScroll: true }); }
 function reprendre() { if (!pause || auGarage) return; pause = false; $('#pause').hidden = true; $('#labels').hidden = false; $('#ui').inert = false; ctl.enabled = mode === 'fly'; G.t = []; if (retour?.id === 'bp') retour.focus({ preventScroll: true }); else document.activeElement?.blur?.(); }
 T0.forEach((b, i) => { b.onclick = () => montre(b.id.slice(2)); b.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const c = T0[(i + d + T0.length) % T0.length]; montre(c.id.slice(2)); c.focus(); }; });
+for (const p of heros.PERSONNAGES) {
+  const label = document.createElement('label'), radio = document.createElement('input');
+  radio.type = 'radio'; radio.name = 'personnage'; radio.value = p.id; radio.checked = p === heros.personnage;
+  radio.onclick = () => montrePersonnage(p);
+  const portrait = new Image(), nom = document.createElement('span');
+  portrait.alt = ''; portrait.src = './modeles/portraits/' + p.id + '.webp'; nom.textContent = p.nom;
+  label.append(radio, portrait, nom);
+  $('#g-portraits').append(label);
+}
+$('#g-zoom').onclick = () => {
+  garage.E.visage = !garage.E.visage;
+  $('#g-zoom').textContent = garage.E.visage ? 'Voir en entier' : 'Voir le visage';
+};
 document.querySelectorAll('#gar input').forEach(b => { b.checked = b.value === auto; b.onchange = () => { $('#gm2').textContent = ''; prendre(b.value); }; });
 { const C = $('#cols'); COULEURS.forEach(([hex, nom]) => { const b = document.createElement('button'); b.type = 'button'; b.title = nom; b.setAttribute('aria-label', 'Couleur ' + nom); b.style.background = hex; b.dataset.hex = hex; b.setAttribute('aria-pressed', hex === perso.couleur); b.onclick = () => { if (hex === perso.couleur) return; perso.couleur = hex; $('#colp').value = hex; document.querySelectorAll('#cols button').forEach(o => o.setAttribute('aria-pressed', o.dataset.hex === hex)); teinte(); sauvePerso(); }; C.append(b); }); $('#colp').value = perso.couleur || '#9a9da0'; $('#colp').oninput = e => { perso.couleur = e.target.value; document.querySelectorAll('#cols button').forEach(o => o.setAttribute('aria-pressed', false)); teinte(true); sauvePerso(); }; }
 { const H = { MC: 'ex. AS98 — 2 lettres puis 2 chiffres', F: 'ex. FN-235-VJ — 2 lettres · 3 chiffres · 2 lettres' }, DEF = { MC: 'AS98', F: 'FN-235-VJ' }, N = $('#plan'), B = $('#plah b'); const maj = () => { document.querySelectorAll('input[name=pays]').forEach(r => r.checked = r.value === perso.pays); N.value = perso.numero || DEF[perso.pays]; B.textContent = H[perso.pays]; N.maxLength = perso.pays === 'F' ? 11 : 6; }; maj(); document.querySelectorAll('input[name=pays]').forEach(r => r.onchange = () => { perso.pays = r.value; perso.numero = DEF[r.value]; maj(); garage?.actif ? garage.retourne(majPlaques) : majPlaques(); sauvePerso(); }); N.oninput = () => { perso.numero = N.value.toUpperCase().slice(0, N.maxLength); N.value = perso.numero; majPlaques(); garage?.frappe(); sauvePerso(); }; }
-$('#b-garage').onclick = ouvreGarage; $('#g-retour').onclick = () => auGarage ? quitteGarageJeu(false) : fermeGarage(); $('#pgar').onclick = garageEnJeu; $('#g-passer').onclick = () => garage?.passe(); $('#g-jouer').onclick = () => auGarage ? quitteGarageJeu(true) : partGarage(); document.querySelectorAll('#g-onglets button').forEach(b => b.onclick = () => ongletGarage(b.dataset.o)); nomGarage(auto);
+$('#b-garage').onclick = ouvreGarage; $('#g-retour').onclick = () => auGarage ? quitteGarageJeu(false) : fermeGarage(); $('#pgar').onclick = garageEnJeu; $('#g-passer').onclick = () => garage?.passe(); $('#g-jouer').onclick = () => auGarage ? quitteGarageJeu(true) : partGarage(); document.querySelectorAll('#g-onglets button').forEach(b => b.onclick = () => ongletGarage(b.dataset.o)); titreGarage(NOMS[auto]);
  $('#jouer').onclick = () => { setMode('drive', { x: -300, z: 420 }); document.activeElement?.blur(); }; $('#visiter').onclick = () => setMode('fly', ctl.target); $('#bp').onclick = () => ouvrir(); $('#bv').onclick = () => { changeVue(); $('#bv').blur(); }; $('#radar').onclick = () => ouvrir('carte'); $('#rep').onclick = reprendre; $('#ge').onclick = () => { carte.viser(null); itineraire(); GC.demande(); }; $('#gm').onclick = () => GC.centre(Math.max(GC.V.k, 1)); $('#g1').onclick = () => GC.zoom(1.5); $('#g0').onclick = () => GC.zoom(1 / 1.5);
 $('#gt').onclick = () => { const b = carte.gps.but; carte.viser(null); if (mode === 'fly') { const y = groundH(b.x, b.z); goto([b.x + 72, y + 80, b.z + 110], [b.x, y, b.z], 0); } else setMode(mode, b); GC.demande(); reprendre(); };
 $('#pause').addEventListener('keydown', e => { if (e.key !== 'Tab') return; const L = [...$('#pause').querySelectorAll('button,input,select,canvas[tabindex],[tabindex="0"]')].filter(x => x.offsetParent && x.tabIndex >= 0), a = L[0], z = L.at(-1); if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } });

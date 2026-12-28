@@ -85,7 +85,21 @@ L'Abarth 500, la Cupra Born, la Volkswagen Polo Plus et la Porsche 911 GT3 Touri
 | V | caméra proche, éloignée, ou à travers ses yeux |
 | T | descendre de la voiture, y remonter |
 
-Le personnage principal part d’un corps MakeHuman (CC0) ; le teint, la barbe, les cheveux, les lunettes et la chaîne sont produits par le calcul, sans photo. Il porte le squelette Mixamo de 65 os (`mixamorig:`). `python 18_personnage.py` (depuis `pipeline`, avec `numpy`, `scipy`, `pillow` et `numba`) écrit `app/modeles/personnage.glb` et ses quatre animations. `course` vient de Mixamo ; `marche`, `repos` et `saut` sont provisoires. Pour les deux premières, télécharger Walking ou Idle sur mixamo.com (FBX, Without Skin, 30 fps), puis `python 18_personnage.py ~/Downloads/Walking.fbx` (Blender nécessaire) : l’allure et la pose des pieds se règlent seules. Teintes, coiffure, barbe et vêtements se règlent dans `personnage/4_habille.py`. Les vitesses et la hauteur du saut sont dans `V`, et la caméra dans `VUES_M`, en haut et en bas de `app/personnage.js`.
+Dans **Garage → Personnage**, choisir Akira ou Axel depuis l’accueil ou le menu pause. Faire glisser le modèle pour le tourner et cliquer sur **Voir le visage** pour le cadrer de près. Le choix s’applique dès le chargement du modèle et reste enregistré dans le navigateur. Akira est sélectionné à la première visite. En voiture, **T** permet de descendre. Pour un essai, `?perso=axel` ou `?perso=akira` dans l’adresse prime sur le choix enregistré au démarrage.
+
+Le garage crée une carte par entrée de `PERSONNAGES`, avec le portrait `app/modeles/portraits/<identifiant>.webp`. La liste `PERSONNAGES` dans `app/personnage.js` associe à chaque identifiant un nom, un fichier et la hauteur des yeux utilisée par les caméras. Les deux personnages partagent le squelette Mixamo de 65 os et les animations `repos`, `marche`, `course` et `saut`. Les distances des cycles de marche et de course sont inscrites dans chaque GLB. Les vitesses et la hauteur du saut se règlent dans `V` et les distances de caméra dans `VUES_M`.
+
+Depuis `pipeline/`, avec NumPy, SciPy, Pillow et Numba, `python 18_personnage.py` produit `app/modeles/personnage.glb` et `python 18_personnage.py --perso axel` produit `app/modeles/axel.glb`. Les corps exportés et les animations sont inclus dans `personnage/donnees/`. La course vient de Mixamo. Le repos, la marche et le saut utilisent les animations de secours. Pour remplacer la marche ou le repos, télécharger Walking ou Idle sur Mixamo (FBX, Without Skin, 30 fps), puis lancer par exemple `python 18_personnage.py ~/Downloads/Walking.fbx` avec Blender et régénérer les deux GLB.
+
+Les réglages morphologiques sont dans `personnage/profils.py`. Le script commun `personnage/4_habille.py` calcule le teint, la coiffure, la tenue et les accessoires sans texture photographique personnelle. Pour Axel, `personnage/cheveux.py` place les cheveux et les sourcils, et `personnage/visage.py` contient les retouches de forme (oreilles, bouche, crâne) et les grains de beauté. Axel mesure 1,79 m pieds nus. Son T-shirt et son pantalon proviennent de `male_casualsuit06`, ses baskets de `shoes05` et ses yeux de `blue_eye.png`, issus du [pack système MakeHuman sous licence CC0](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).
+
+Pour refaire la morphologie d’Axel uniquement, activer MPFB dans Blender, installer le pack système et définir `MAKEHUMAN` sur le dossier contenant `data/`. Depuis `pipeline/`, exécuter les commandes suivantes avec le chemin local de Blender. Les deux premières créent `base_axel.blend` et `personnage/donnees/corps_axel.npz` séparément des fichiers d’Akira.
+
+```sh
+blender -b --python-exit-code 1 -P personnage/1_corps.py -- --perso axel
+blender -b "$MAKEHUMAN/base_axel.blend" --python-exit-code 1 -P personnage/2_export.py -- --perso axel
+python 18_personnage.py --perso axel
+```
 
 Le son est synthétisé (`app/son.js` : boîte 8 rapports, `app/moteur.worklet.js` : moteur diesel), sauf le moteur de la X1 et les carillons. Le diesel de la X1 vient d'un enregistrement fourni : `python pipeline/24_diesel.py enregistrement.wav` y suit le régime, en tire douze boucles à régime constant (ralenti, accélération, lâcher) et écrit `app/sons/x1.bin` et `x1.json`, que `moteur.worklet.js` fond entre elles selon le régime et l'accélérateur. Les carillons d'alerte sont des enregistrements (`app/sons` : `vw.mp3` pour la Polo et la Cupra Born, `bmw.mp3`, `porsche.mp3`) ; l'Abarth et la Mercedes ont un bip calculé.
 
@@ -103,7 +117,7 @@ La largeur des chaussées est multipliée par `ELARGIR` (fin de `pipeline/config
 
 Accueil : le titre et les boutons sont dans `app/index.html` (`#load`), le survol du port dans `survolAccueil` (`app/main.js`). Les caméras de conduite sont réglées dans `VUES` (`app/main.js`).
 
-Garage (`app/garage.js`) : le bouton de l'accueil lance un vol jusqu'à une porte posée sur une façade du quai des États-Unis (`PORTE`, visible seulement pendant cette séquence), le rideau se lève et l'on entre dans une salle 3D. Les passages de la caméra sont dans `ouvre` (`cles`), les cadrages Véhicule, Couleur et Plaque dans `vue`. Peinture : vague dans `vernis` ; plaque : `retourne` et `frappe`. Échap passe le vol, puis revient à l'accueil.
+Garage (`app/garage.js`) : le bouton de l'accueil lance un vol jusqu'à une porte posée sur une façade du quai des États-Unis (`PORTE`, visible seulement pendant cette séquence), le rideau se lève et l'on entre dans une salle 3D. Les passages de la caméra sont dans `ouvre` (`cles`), les cadrages Véhicule, Couleur, Plaque et Personnage dans `vue`. Peinture : vague dans `vernis` ; plaque : `retourne` et `frappe`. Échap passe le vol, puis revient à l'accueil.
 
 Radio : les morceaux sont dans `app/musique`. Pour en ajouter un, y copier le fichier et le déclarer dans `app/musique/liste.json` (fichier, titre, artiste, `gain` facultatif). Le lecteur est dans `app/radio.js`, le compteur de vitesse dans `app/cadran.js`.
 

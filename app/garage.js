@@ -18,7 +18,7 @@ export function vernis(m) {
 }
 const peinture = x => x.mats.get('CarPaint') || x.mats.get('body');
 export function cree({ R, cam, scene, rendu, ctl, noms, y, calme, voile, clic }) {
-  const gs = new THREE.Scene(), salle = new THREE.Group(), dehors = new THREE.Group(), E = { phase: 'non', t: 0, p: 0, seul: false, onglet: 'vehicule', choix: noms[0], regard: V(0, 1, -8), pos: V(0, 2, 3), fov: 40, ox: 0, oy: 0, libre: { g: 0, b: 0 } };
+  const gs = new THREE.Scene(), salle = new THREE.Group(), dehors = new THREE.Group(), E = { phase: 'non', t: 0, p: 0, seul: false, onglet: 'vehicule', visage: false, choix: noms[0], regard: V(0, 1, -8), pos: V(0, 2, 3), fov: 40, ox: 0, oy: 0, libre: { g: 0, b: 0 } };
   for (const g of [salle, dehors]) { g.position.set(PORTE.x, y, PORTE.z); g.rotation.y = PORTE.a; g.updateMatrixWorld(true); } gs.add(salle); scene.add(dehors); dehors.visible = false;
   const boite = (g, w, h, d, m, x, yy, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, yy, z); g.add(o); return o; }, std = (color, roughness, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...o });
   const { w: PW, h: PH, s: PS } = PORTE;
@@ -67,10 +67,29 @@ export function cree({ R, cam, scene, rendu, ctl, noms, y, calme, voile, clic })
   const neons = (st, l) => { st.mt.color.setRGB(9 * l + .02, 8.7 * l + .02, 8.1 * l + .02); st.mr.color.setRGB(5 * l + .03, 4.6 * l + .03, 3.9 * l + .03); st.mb.color.setRGB(2 * l, 2 * l, 2.1 * l); st.mh.opacity = l * .3; st.spot.intensity = 56 * l; };
   { stands.forEach(st => neons(st, 1)); trou.visible = false; const pm = new THREE.PMREMGenerator(R); gs.updateMatrixWorld(true); gs.environment = pm.fromScene(gs, .01, .1, 60, { position: salle.localToWorld(V(0, 1.2, ZC + 1)) }).texture; gs.environmentIntensity = 1.05; pm.dispose(); stands.forEach(st => neons(st, 0)); }
   const stand = id => stands.find(s => s.id === id), monde = (g, o) => g.localToWorld(o), choisi = () => stand(E.choix);
+  // L'aperçu partage ses géométries et textures avec le jeu. On le détache avant de libérer la salle.
+  const podium = new THREE.Group();
+  // Un éclairage de face complète le néon vertical du plateau, notamment pour les yeux.
+  const eclairage = new THREE.PointLight(0xfffaf4, 0, 3.8);
+  salle.add(podium, eclairage);
+  let mannequin;
+  function retirePersonnage() {
+    mannequin?.objet.removeFromParent();
+    mannequin = null;
+    eclairage.intensity = 0;
+  }
   /* ---------- cadrages : d distance, hw et hh demi-largeur et demi-hauteur à montrer */
   function vue() {
     const s = choisi(), c = s.cx, pl = s.x && plaques(s.x)[0];
     if (E.phase === 'depart') { const k = s.cx > 0 ? -1 : 1; return { p: V(c + k * 2.75, .95, ZC + 5.3), l: V(c, .65, Math.min(ZC + 2.2, s.z + .8)), hw: 2.6, hh: 1.2, d: 6 }; }
+    if (E.onglet === 'personnage') {
+      const { x, z } = podium.position;
+      if (E.visage && mannequin) {
+        const h = mannequin.yeux;
+        return { p: V(x, h - .03, z + 1.35), l: V(x, h - .11, z), hw: .29, hh: .36, d: 1.35 };
+      }
+      return { p: V(x, 1.22, z + 3.2), l: V(x, .93, z), hw: .58, hh: 1.10, d: 3.2 };
+    }
     if (E.onglet === 'plaque') { const z = ZC + (pl?.position.z || 2.2), h = pl?.position.y || .5; return { p: V(c + .34, h + .16, z + 1.35), l: V(c, h, z), hw: pl?.userData.pays === 'F' ? .37 : .31, hh: .26, d: 1.4 }; }
     if (E.onglet === 'couleur') return { p: V(c - 1.5, 1.95, ZC + 6.1), l: V(c, .62, ZC), hw: 2.75, hh: 1.25, d: 6.4 };
     return { p: V(c + 1.25, 1.2, ZC + 6.5), l: V(c, .7, ZC), hw: 2.75, hh: 1.25, d: 6.6 };
@@ -102,17 +121,40 @@ export function cree({ R, cam, scene, rendu, ctl, noms, y, calme, voile, clic })
     entre(net) { E.phase = 'dedans'; E.seul = true; dehors.visible = false; trou.visible = false; rideauA(1); const s = choisi(); if (s.t < 0) s.t = net ? 0 : -.1; if (net) { const q = vue(); E.pos.copy(q.p).add(v.set(0, .25, 1.2)); E.regard.copy(q.l); vp.set(0, 0, 0); vl.set(0, 0, 0); E.fov = 44; } API.entree?.(); },
     passe() { if (E.phase === 'vol') { voile(1, 180); E.phase = 'saut'; setTimeout(() => { API.entre(true); voile(0, 380); }, 200); } },
     choisit(id) { if (id === E.choix) return; E.choix = id; const s = stand(id); if (s.x) s.eclat = .001; },
-    onglet(o) { E.onglet = o; }, tourne(dx) { const s = choisi(); if (E.phase !== 'dedans' || E.onglet === 'plaque' || s.t < 2.4) return; s.va = 0; s.ang += dx; s.libre = 2.5; },
+    onglet(o) {
+      E.onglet = o;
+      E.visage = false;
+      if (o === 'personnage') {
+        podium.position.set(choisi().cx - .85, 0, ZC + 3.22);
+        podium.rotation.y = 0;
+      } else retirePersonnage();
+    },
+    presentePersonnage(apercu) {
+      retirePersonnage();
+      mannequin = apercu;
+      if (mannequin) {
+        podium.add(mannequin.objet);
+        eclairage.position.copy(podium.position).add(v.set(-.56, 1.94, 1.6));
+        eclairage.intensity = 4;
+      }
+    },
+    tourne(dx) {
+      if (E.phase !== 'dedans' || E.onglet === 'plaque') return;
+      if (E.onglet === 'personnage') { podium.rotation.y += dx; return; }
+      const s = choisi(); if (s.t < 2.4) return;
+      s.va = 0; s.ang += dx; s.libre = 2.5;
+    },
     vague(x, avant) { const u = peinture(x)?.userData.vague; if (!u || calme) return; u.uVieux.value.copy(avant); u.uVag.value = 3.2; choisi().vague = 0; },
     teinte: x => peinture(x)?.color.clone(),
     retourne(f) { const s = choisi(); if (calme || !s.x) return f(); if (s.flip) s.flip.f?.(); s.flip = { t: 0, f }; }, frappe() { choisi().frappe = 1; },
-    part(fin) { if (E.phase !== 'dedans') return; E.phase = 'depart'; E.t = 0; E.fin = fin; const s = choisi(); s.flip?.f?.(); s.t = 9; s.but = tourPres(s.ang, 0); if (calme) E.t = 2; },
+    part(fin) { if (E.phase !== 'dedans') return; retirePersonnage(); E.phase = 'depart'; E.t = 0; E.fin = fin; const s = choisi(); s.flip?.f?.(); s.t = 9; s.but = tourPres(s.ang, 0); if (calme) E.t = 2; },
     /* sortie vers l'accueil : la porte se referme et la caméra reprend le survol */
     sort(orbite) { if (E.phase !== 'dedans') return; E.phase = 'attente'; voile(1, 260); setTimeout(() => { API.range(); dehors.visible = true; trou.visible = false; E.phase = 'sortie'; E.t = calme ? 9 : 0; E.orbite = orbite; rideauA(1); pose(50, 0, 0); voile(0, 420); }, 280); },
-    range() { E.seul = false; for (const s of stands) { if (s.x) { const m = s.x.me; s.flip?.f?.(); for (const p of plaques(s.x)) { p.quaternion.copy(p.userData.q0); p.position.copy(p.userData.p0); p.scale.setScalar(1); p.material.emissiveIntensity = 0; } const u = peinture(s.x)?.userData.vague; if (u) u.uVag.value = -9; s.x.eteindre(); m.removeFromParent(); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.visible = false; } Object.assign(s, { x: null, flip: null, frappe: 0, vague: undefined, but: undefined, libre: 0 }); neons(s, 0); } if (cam.view?.enabled) cam.clearViewOffset(); API.range2?.(); },
+    range() { retirePersonnage(); E.seul = false; for (const s of stands) { if (s.x) { const m = s.x.me; s.flip?.f?.(); for (const p of plaques(s.x)) { p.quaternion.copy(p.userData.q0); p.position.copy(p.userData.p0); p.scale.setScalar(1); p.material.emissiveIntensity = 0; } const u = peinture(s.x)?.userData.vague; if (u) u.uVag.value = -9; s.x.eteindre(); m.removeFromParent(); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.visible = false; } Object.assign(s, { x: null, flip: null, frappe: 0, vague: undefined, but: undefined, libre: 0 }); neons(s, 0); } if (cam.view?.enabled) cam.clearViewOffset(); API.range2?.(); },
     ferme() { API.range(); dehors.visible = false; E.phase = 'non'; },
-    detruit() { dehors.removeFromParent(); for (const g of [gs, dehors]) g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const k of ['map', 'emissiveMap']) o.material[k]?.dispose(); o.material.dispose(); }); gs.environment?.dispose(); M2.dispose(); },
+    detruit() { retirePersonnage(); dehors.removeFromParent(); for (const g of [gs, dehors]) g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const k of ['map', 'emissiveMap']) o.material[k]?.dispose(); o.material.dispose(); }); gs.environment?.dispose(); M2.dispose(); },
     anime(dt) {
+      if (mannequin && !calme) mannequin.mixer.update(dt);
       E.t += dt; const vol = E.phase === 'vol' || E.phase === 'saut';
       if (vol) {
         const t = Math.min(E.t, DUREE); monde(salle, E.pos.copy(spline(t, 'p'))); monde(salle, E.regard.copy(spline(t, 'l'))); cam.position.copy(E.pos); cam.lookAt(E.regard); ctl.target.copy(E.regard); pose(E.f0 + (46 - E.f0) * doux(2, 4.4, t), 0, 0); E.fov = cam.fov; rideauA(doux(...T_OUVRE, t)); trou.visible = E.p > .002; for (const s of stands) neons(s, s.lum = .3 * E.p);
@@ -123,10 +165,11 @@ export function cree({ R, cam, scene, rendu, ctl, noms, y, calme, voile, clic })
       const c = choisi(), dep = E.phase === 'depart', q = vue(); ressort(E.pos, q.p, vp, dep ? .75 : .62, dt); ressort(E.regard, q.l, vl, dep ? .5 : .55, dt); objectif(q, dt); monde(salle, cam.position.copy(E.pos)); cam.lookAt(monde(salle, v.copy(E.regard)));
       for (const s of stands) {
         const sel = s === c, but = sel ? 1 : .22; s.lum += (but - s.lum) * (1 - Math.exp(-dt * (sel ? 5 : 3))); neons(s, s.lum * (sel && s.lum < .85 && !calme && Math.sin(E.t * 61) * Math.sin(E.t * 37) > .45 ? .55 : 1)); if (!s.x) { if (sel) s.mr.color.multiplyScalar(.55 + .45 * Math.sin(E.t * 6)); continue; }
+        if (sel && mannequin) s.spot.intensity *= .57;
         const x = s.x; if (x.me.parent !== s.table) s.table.add(x.me); x.me.visible = true; s.t += dt; let vit = 0;
         if (dep && sel) { s.ang += (s.but - s.ang) * (1 - Math.exp(-dt * 7)); if (E.t > .75) { const a = Math.min(1.4, E.t - .75); vit = 5.2 * a; s.z += vit * dt; } }
         else { const z = s.t <= 0 ? ZC - 11 : ZC - 11 * (1 - Math.min(1, s.t / 2.5)) ** 2.6; vit = Math.max(0, (z - s.z) / Math.max(dt, 1e-4)); s.z = z;
-          if (s.t > 2.4) { if (sel && s.libre > 0) s.libre -= dt; else if (sel && E.onglet === 'plaque') { const b = tourPres(s.ang, 0); s.va = 0; s.ang += (b - s.ang) * (1 - Math.exp(-dt * 4.5)); } else if (!calme) { s.va += ((sel ? .2 : .06) - s.va) * (1 - Math.exp(-dt * 1.6)); s.ang += s.va * dt; } } }
+          if (s.t > 2.4) { if (sel && s.libre > 0) s.libre -= dt; else if (sel && (E.onglet === 'plaque' || E.onglet === 'personnage')) { const b = tourPres(s.ang, E.onglet === 'personnage' ? -.55 : 0); s.va = 0; s.ang += (b - s.ang) * (1 - Math.exp(-dt * 4.5)); } else if (!calme) { s.va += ((sel ? .2 : .06) - s.va) * (1 - Math.exp(-dt * 1.6)); s.ang += s.va * dt; } } }
         x.me.position.z = s.z - ZC; s.table.rotation.y = s.ang; if (s.t > 2.5 && !s.arrive) { s.arrive = true; if (sel) s.eclat = .001; s.va = calme ? 0 : .75; } if (s.t < 1) s.arrive = false;
         let cl = null; if (s.eclat) { s.eclat += dt; const n = s.eclat / .17 | 0; cl = n % 2 === 0 && n < 4; if (n !== s.n0 && n < 4) clic?.(cl); s.n0 = n; if (n >= 4) { s.eclat = 0; cl = null; } } const roule = s.t < 3.1 || dep && sel; x.maj({ v: vit, st: 0 }, dt, s.t > .9 && s.t < 2.5, roule || s.eclat && sel ? 1 : 0, sel ? cl : false, sel ? cl : false);
         if (s.vague !== undefined) { s.vague += dt; const u = peinture(x).userData.vague; u.uVag.value = 3.1 - 5.9 * doux(0, 1.05, s.vague); if (s.vague > 1.05) { u.uVag.value = -9; s.vague = undefined; } }

@@ -1,9 +1,29 @@
 /* Personnage principal : corps MakeHuman habillé par pipeline/18_personnage (aucune photo), squelette Mixamo de 65 os, quatre animations.
    Le corps suit la direction du pas ; l'allure des animations est calée sur la vitesse réelle, les pieds ne glissent donc pas. */
 import * as THREE from 'three';
+import { clone } from './vendor/SkeletonUtils.js';
+import { affine } from './quantifie.js';
+import { unePasse } from './lots.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { ground, dansTunnel, socle } from './traffic.js';
 import { blocked, groundH, grilleHit, poteauHit, piedHit, U } from './world.js';
+export const PERSONNAGES = [
+  { id: 'akira', nom: 'Akira', fichier: 'personnage.glb', yeux: 1.64 },
+  { id: 'axel', nom: 'Axel', fichier: 'axel.glb', yeux: 1.680 },
+];
+const parId = id => PERSONNAGES.find(p => p.id === id);
+let sauvegarde;
+try { sauvegarde = localStorage.getItem('personnage'); } catch { }
+export let personnage = parId(new URLSearchParams(location.search).get('perso')) ?? parId(sauvegarde) ?? PERSONNAGES[0];
+
+function memorise() {
+  try { localStorage.setItem('personnage', personnage.id); } catch { }
+  const url = new URL(location.href);
+  if (url.searchParams.has('perso')) {
+    url.searchParams.set('perso', personnage.id);
+    history.replaceState(history.state, '', url);
+  }
+}
 export const V = { marche: 1.65, course: 5.6, saut: 4.3, g: 11.5 };      // m/s ; un saut monte à 0,80 m et dure 0,75 s
 const RAYON = .32, ELAN = .13; let me = null, ombre, mx, A, attente = null;
 const CYCLE = { marche: 1.65, course: 3.7 }; // mètres parcourus en un cycle, lus dans le modèle
@@ -16,12 +36,84 @@ function lampadaires(m) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMonde;uniform float uNight;uniform sampler2D tLamp;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(uNight>.01){vec2 lq=vec2((vMonde.x+2200.)/4400.,(vMonde.z+2400.)/4800.);vec3 nm=inverseTransformDirection(normal,viewMatrix);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.45)*(.10+1.5*texture2D(tLamp,lq).r)*uNight*(.62+.38*nm.y);}');
   }; m.customProgramCacheKey = () => 'personnage'; return m;
 }
-export const charge = () => attente ??= new GLTFLoader().loadAsync('./modeles/personnage.glb').then(G => {
-  me = new THREE.Group(); me.add(G.scene); ombre = socle(0, .3, .3); ombre.material.polygonOffset = false; /* sinon, vue de biais, elle passe devant les jambes */ me.add(ombre);
-  // la sphère de sélection est fixe et large : sans cela, chaque image recalculerait la boîte de 65 os
-  G.scene.traverse(m => { if (!m.isMesh) return; m.castShadow = !/^(verres|yeux|monture|or|poils|cils|sourcils)$/.test(m.name); if (m.material.alphaTest > 0) m.material.alphaToCoverage = true; if (m.material.map) m.material.map.anisotropy = 8; m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.5); lampadaires(m.material); });
-  for (const a of G.parser.json.animations) if (a.extras?.cycle) CYCLE[a.name] = a.extras.cycle; mx = new THREE.AnimationMixer(G.scene); A = Object.fromEntries(G.animations.map(a => [a.name, mx.clipAction(a)])); for (const n in A) { A[n].play(); A[n].setEffectiveWeight(poids[n]); if (n !== 'repos') A[n].timeScale = 0; } me.visible = false; return me;
-}).catch(e => { attente = null; throw e; });
+// Un téléchargement par personnage. L'aperçu a son propre squelette et reste au repos
+// même si le joueur a ouvert le garage en pleine course.
+const modeles = new Map();
+let actif;
+async function prepare(p) {
+  const G = await new GLTFLoader().loadAsync('./modeles/' + p.fichier);
+  unePasse(G.scene);
+  affine(G.scene);
+  G.scene.traverse(m => {
+    if (!m.isMesh) return;
+    m.castShadow = !/^(verres|yeux|monture|or|poils|cils|sourcils)$/.test(m.name);
+    if (m.material.alphaTest > 0) m.material.alphaToCoverage = true;
+    if (m.material.map) m.material.map.anisotropy = 8;
+    m.receiveShadow = true;
+    m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.5);
+    lampadaires(m.material);
+  });
+  const mixer = new THREE.AnimationMixer(G.scene);
+  const actions = Object.fromEntries(G.animations.map(a => [a.name, mixer.clipAction(a)]));
+  const cycles = {};
+  for (const a of G.parser.json.animations) if (a.extras?.cycle) cycles[a.name] = a.extras.cycle;
+  return { scene: G.scene, mixer, actions, cycles };
+}
+
+export function apercu() {
+  if (!actif) return null;
+  if (!actif.apercu) {
+    const objet = clone(actif.scene);
+    // Le garage possède son propre éclairage, sans la carte des lampadaires.
+    objet.traverse(m => { if (m.isMesh) m.material = m.material.clone(); });
+    objet.add(socle(0, .3, .3));
+    const mixer = new THREE.AnimationMixer(objet);
+    mixer.clipAction(actif.actions.repos.getClip()).play();
+    mixer.update(0);
+    actif.apercu = { objet, mixer, yeux: personnage.yeux };
+  }
+  return actif.apercu;
+}
+
+export function charge(choix) {
+  if (!choix && attente) return attente;
+  const p = choix ?? personnage;
+  if (!modeles.has(p.id)) modeles.set(p.id, prepare(p).catch(e => { modeles.delete(p.id); throw e; }));
+  // Un chargement lent ne doit pas annuler un choix plus récent.
+  const requete = modeles.get(p.id).then(modele => {
+    if (attente !== requete) return null;
+    // Le groupe dans la ville et la liste des ombres restent stables lors de l'échange.
+    if (!me) {
+      me = new THREE.Group();
+      me.visible = false;
+      ombre = socle(0, .3, .3);
+      ombre.material.polygonOffset = false;
+      me.add(ombre);
+    }
+    if (actif !== modele) {
+      actif?.scene.removeFromParent();
+      actif = modele;
+      personnage = p;
+      me.add(actif.scene);
+      mx = actif.mixer;
+      A = actif.actions;
+      Object.assign(CYCLE, actif.cycles);
+      for (const [nom, action] of Object.entries(A)) {
+        action.play().setEffectiveWeight(poids[nom]);
+        if (nom !== 'repos') action.timeScale = 0;
+      }
+      mx.update(0);
+    }
+    if (choix) memorise();
+    return me;
+  }).catch(e => {
+    if (attente !== requete) return null;
+    attente = null;
+    throw e;
+  });
+  attente = requete;
+  return requete;
+}
 export const corps = () => me, montre = b => { if (me) me.visible = b; };
 export function place(w, h = w.yaw) { Object.assign(etat, { vx: 0, vz: 0, vy: 0, h, sol: true, elan: 0, pose: 1, t: 0, v: 0, choc: 0 }); }
 /* un point est libre s'il est sur une chaussée, ou hors des bâtiments ; on ne sort pas d'un tunnel à travers sa paroi */
@@ -65,8 +157,8 @@ function anime(w, dt) {
 const cv = { d: 3.7, y: null, c: .42 }, P = new THREE.Vector3(), B = new THREE.Vector3(); export const VUES_M = [3.7, 5.6, 0]; export let vueM = 0; export const changeVue = () => (vueM = (vueM + 1) % 3, cv.y = null, ['Proche', 'Éloignée', 'Ses yeux'][vueM]);
 export function camera(cam, w, dt, coupe) {
   const T = !!w.e?.t, sy = Math.sin(w.yaw), cy = Math.cos(w.yaw), p = w.pitch, D = VUES_M[vueM]; if (cv.y === null || coupe) cv.y = w.y; cv.y += (w.y - cv.y) * (1 - Math.exp(-dt * (etat.sol ? 12 : 7))); montre(D > 0);
-  if (!D) { cam.position.set(w.x, cv.y + 1.64, w.z); cam.lookAt(w.x + sy * Math.cos(p), cv.y + 1.64 + Math.sin(p), w.z + cy * Math.cos(p)); return; }
-  B.set(w.x, cv.y + 1.52, w.z); const cp = Math.cos(p), sp = Math.sin(p), max = T ? Math.min(D, 3.2) : D;
+  if (!D) { cam.position.set(w.x, cv.y + personnage.yeux, w.z); cam.lookAt(w.x + sy * Math.cos(p), cv.y + personnage.yeux + Math.sin(p), w.z + cy * Math.cos(p)); return; }
+  B.set(w.x, cv.y + personnage.yeux - .12, w.z); const cp = Math.cos(p), sp = Math.sin(p), max = T ? Math.min(D, 3.2) : D;
   // recul possible pour un décalage donné ; l'épaule choisie est celle qui laisse le plus de place, sinon la caméra se centre
   const recul = c => { for (let r = .25; r <= max; r += .25) { const x = B.x - cy * c - sy * cp * r, z = B.z + sy * c - cy * cp * r, y = B.y + .18 - sp * r, g = ground(x, z, w.y); if (!g.e && (T || blocked(x, z)) || y < g.y + .22 && g.y - w.y < 4) return Math.max(.3, r - .3); } return max; };
   let c = .42, d = recul(.42); if (d < max - .2) for (const k of [0, -.42]) { const q = recul(k); if (q > d + .4) { d = q; c = k; } } cv.c += (c - cv.c) * (coupe ? 1 : 1 - Math.exp(-dt * 9)); const ox = -cy * cv.c, oz = sy * cv.c;

@@ -58,15 +58,36 @@ output{font-variant-numeric:tabular-nums;color:var(--mu)}
 #g-pan{position:absolute;left:clamp(16px,3.500vw,48px);bottom:clamp(24px,7vh,72px);width:344px;transition:opacity .55s .1s,transform .7s .1s cubic-bezier(.2,.8,.2,1)}
 #garage.vol::before,#garage.vol #g-pan,#garage.vol #g-retour{opacity:0;pointer-events:none}#garage.vol #g-pan{transform:translateX(-36px)}#garage.vol #g-pan *{pointer-events:none}#garage:not(.vol) #g-passer{display:none}
 #g-nom{font:800 clamp(40px,4.600vw,64px)/.92 "Avenir Next Condensed","Arial Narrow",Impact,sans-serif;letter-spacing:-.02em;min-height:1.84em;display:flex;align-items:flex-end;margin-bottom:22px}#g-nom.vient{animation:gvient .55s cubic-bezier(.2,.8,.2,1)}@keyframes gvient{from{opacity:0;transform:translateX(-28px)}}
-#g-onglets{display:flex;margin-bottom:18px;border-bottom:1px solid var(--ln)}#g-onglets button{padding:10px 0;margin-right:24px;font-size:16px;color:#c9cbca;border-bottom:3px solid transparent;margin-bottom:-1px}#g-onglets button:hover{color:#fff}#g-onglets button[aria-pressed=true]{color:#fff;font-weight:600;border-color:#ff8ad6}
+#g-onglets{display:flex;justify-content:space-between;margin-bottom:18px;border-bottom:1px solid var(--ln)}#g-onglets button{padding:10px 0;font-size:clamp(12px,4vw,15px);color:#c9cbca;border-bottom:3px solid transparent;margin-bottom:-1px}#g-onglets button:hover{color:#fff}#g-onglets button[aria-pressed=true]{color:#fff;font-weight:600;border-color:#ff8ad6}
 #garage fieldset{border:0;padding:0;margin:0;min-width:0;min-height:132px}#garage fieldset[hidden]{display:none}#garage legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#garage fieldset:not([hidden]){animation:gvient .4s cubic-bezier(.2,.8,.2,1)}
 #garage #gar:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}#gar label{position:relative;display:block;cursor:pointer;border-radius:6px;background:rgba(18,21,24,.66)}#gar input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}#gar span{display:flex;align-items:center;min-height:52px;padding:6px 14px;font-size:16px;line-height:1.2;font-weight:600;border-radius:6px;transition:background .15s}#gar label:hover span{background:rgba(255,255,255,.1)}#gar :checked+span{background:#f2f1ee;color:#15181a}#gar label:has(:focus-visible){outline:2px solid #fff;outline-offset:3px}
 #garage #cols{gap:12px}#garage #cols button{width:44px;height:44px}#garage #colc{margin:16px 0 0;font-size:15px}#garage #plar{gap:8px;margin-bottom:12px}#garage #plar label{position:relative;flex:1;justify-content:center;padding:13px 10px;font-size:15px}#garage #plar input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}#garage #plar label:has(:checked){background:#f2f1ee;color:#15181a;font-weight:600;box-shadow:none}#garage #plar label:has(:focus-visible){outline:2px solid #fff;outline-offset:3px}
 #garage #plal{display:flex;align-items:center;gap:12px;font-size:15px}#garage #plan{flex:1;min-width:0;height:48px;font-size:20px;font-weight:600;letter-spacing:.06em}
+#g-portraits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#g-portraits label{position:relative;cursor:pointer;background:rgba(18,21,24,.87);border-radius:8px;overflow:hidden}
+#g-portraits input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;margin:0}
+#g-portraits label:has(:focus-visible){outline:2px solid white;outline-offset:3px}
+#g-portraits img{width:100%;height:clamp(86px,19vh,138px);display:block;object-fit:contain;object-position:center bottom;background:linear-gradient(145deg,#616b74,#292f37)}
+#g-portraits span{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;font-size:16px;font-weight:600}
+#g-portraits label:hover{background:#393d43}
+#g-portraits label:has(:checked){box-shadow:0 0 0 2px var(--tx);background:var(--tx);color:#15181a}
+#g-portraits :checked~span::after{content:"";width:6px;height:12px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#g-vue{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px;color:#ddd}
+#g-zoom{flex:none;padding:7px 12px;border-radius:6px;background:var(--bg);color:#fff;font-weight:600}
+#g-zoom:hover{background:#484b50}
+#g-info:empty,#g-info:not(:empty)+span{display:none}
+@media(max-width:820px),(max-height:640px){#g-portraits img{height:clamp(64px,12vh,106px)}#g-portraits span{padding:5px 12px}#g-vue{margin-top:8px;font-size:13px}}
 #gm2{font-size:14px;color:#ffb4a8;margin-top:10px}#g-jouer{width:100%;height:56px;margin-top:20px;border-radius:6px;font-size:18px;font-weight:700;background:var(--rd);transition:background .15s}#g-jouer:hover{background:#e8213a}#g-jouer:disabled{opacity:.6;cursor:default}
 #voile p{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;font:600 15px/1.4 -apple-system,"Helvetica Neue",Arial,sans-serif;color:#d9dde1}#voile p[hidden]{display:none}#voile{position:fixed;inset:0;z-index:6;background:#07090b;opacity:0;pointer-events:none;transition:opacity .3s linear}
 @media(max-width:820px){#garage::before{background:linear-gradient(to top,rgba(9,11,13,.9),rgba(9,11,13,.62) 44%,transparent 62%)}#g-pan{left:16px;right:16px;width:auto;bottom:16px}#g-nom{font-size:38px;min-height:0;margin-bottom:10px}#g-onglets{margin-bottom:12px}#garage fieldset{min-height:122px}#g-jouer{margin-top:14px;height:52px}#gar span{min-height:46px}#g-retour,#g-passer{top:16px}#garage #colc{margin-top:10px}}
 @media(max-height:560px) and (min-width:821px){#g-nom{font-size:36px;min-height:0;margin-bottom:8px}#g-onglets{margin-bottom:10px}#g-jouer{margin-top:12px;height:46px}#garage fieldset{min-height:112px}#g-pan{bottom:14px}}
+@media(max-height:500px) and (min-width:560px){
+#garage::before{background:linear-gradient(to right,rgba(9,11,13,.85),rgba(9,11,13,.5) 40%,transparent 65%)}
+#g-pan{left:16px;bottom:12px;width:300px}#g-retour,#g-passer{top:12px;height:34px}
+#g-nom{min-height:0;font-size:26px;margin:0 0 5px}#g-onglets{margin-bottom:8px}#g-onglets button{font-size:14px;padding:6px 0}
+#garage fieldset{min-height:0}#gar span{min-height:36px;font-size:14px}#garage #cols button{width:32px;height:32px}
+#g-jouer{height:40px;margin-top:8px;font-size:16px}#g-portraits img{height:58px}#g-portraits span{font-size:14px;padding:3px 8px}#g-vue{margin-top:5px}
+}
 @media(prefers-reduced-motion:reduce){#g-nom.vient,#garage fieldset:not([hidden]){animation:none}#g-pan{transition:none}}
 #garage #plah{font-size:13px;color:#c9cbca;margin-top:8px}
 #v-graphismes{padding-right:12px}#v-graphismes h2{font-size:18px;line-height:1.3}#ql{margin-top:4px}#v-graphismes>label{margin:10px 0 24px;border-block:1px solid var(--ln)}

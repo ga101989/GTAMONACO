@@ -46,7 +46,7 @@ async function monte(D) {
     [Dr, G].forEach((c, s) => { const j = jour[s]; j.emissive.copy(D.mue && c ? AMBRE : BLANC); j.emissiveIntensity = D.mue && c !== null ? c ? 2.4 : 0 : D.jour; clig[s].emissiveIntensity = c ? D.cligno || 2.4 : 0; }); placerPhare(me, croisement, D.phare[0], D.phare[1]);
   };
   const piece = n => me.children.find(o => o.name === 'caisse|' + n), retros = equipe(me, D.retros.map(({ de, ...r }) => ({ ...r, src: piece(de) })), [piece('body')]);
-  return { nom: D.nom, son: D.son, sec: true, retros, me, maj, bord: T.maj, mats, phare, cote: D.cote, vues: D.vues, setColor: h => mats.get('body').color.set(h), setPlaque: o => { majPlaque(pv, o); majPlaque(pr, o); }, eteindre: () => { phare.intensity = 0; } };
+  return { nom: D.nom, son: D.son, sec: true, retros, me, volant, axe: D.va, maj, bord: T.maj, mats, phare, cote: D.cote, vues: D.vues, setColor: h => mats.get('body').color.set(h), setPlaque: o => { majPlaque(pv, o); majPlaque(pr, o); }, eteindre: () => { phare.intensity = 0; } };
 }
 /* pose un écran : centre, normale vers le conducteur */
 function pose(me, o, c, n) { const z = V(...n).normalize(), x = V(0, 1, 0).cross(z).normalize(); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z)); o.position.fromArray(c); me.add(o); return o; }

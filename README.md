@@ -186,4 +186,6 @@ Trafic (modèles simplifiés, textures remplacées par des couleurs) :
 
 Les écrans GPS intégrés affichent la caméra de recul en vue conducteur dès que la voiture recule. La caméra reste active une seconde après la sortie de marche arrière, puis la carte revient automatiquement. Le GPS portable de l’Abarth conserve sa carte. Le rendu est partagé dans `app/recul.js`.
 
+Conducteur (`app/conducteur.js`) : le personnage choisi est assis au volant, dans les six voitures et toutes les vues. Ses mains suivent la jante, mesurée sur chaque modèle, et se replacent l'une après l'autre dans les grands braquages. En vue Conducteur, sa tête n'est pas dessinée. Pendant un ralenti (radar, accident), les vitres s'éclaircissent pour qu'on le voie. Posture, gestes et lumière : `REGLAGE`.
+
 Radar de recul : en marche arrière, dans toutes les voitures et toutes les vues, des bips signalent un mur, un poteau, une barrière ou un véhicule à moins de 1,80 m derrière. Ils se resserrent à l'approche et deviennent continus sous 30 cm. La touche M les coupe avec le son du moteur. Portée : `PORTEE` dans `app/recul.js` ; son : `aideRecul` dans `app/son.js`.

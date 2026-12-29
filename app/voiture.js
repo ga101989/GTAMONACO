@@ -74,5 +74,5 @@ export async function charge() {
     pr.material.emissiveIntensity = croisement ? .16 : 0; placerPhare(me, croisement, .72, 2.2);
   };
   const setColor = h => { const c = mats.get('CarPaint'); if (c) c.color.set(h); }; const setPlaque = o => { majPlaque(pv, o); majPlaque(pr, o); };
-  return { nom: 'BMW X1', son: 'x1', retros, bord, me, maj, mats, phare, setColor, setPlaque, cote: { AV, VOIE, L: 2.2, l: .91, m: 1.6 }, vues: { capot: [0, 1.24, 1.02], conducteur: [.37, 1.225, -.22], i: -.06, f: 72 }, eteindre: () => { phare.intensity = 0; } };
+  return { nom: 'BMW X1', son: 'x1', retros, bord, me, volant, axe: VA, maj, mats, phare, setColor, setPlaque, cote: { AV, VOIE, L: 2.2, l: .91, m: 1.6 }, vues: { capot: [0, 1.24, 1.02], conducteur: [.37, 1.225, -.22], i: -.06, f: 72 }, eteindre: () => { phare.intensity = 0; } };
 }

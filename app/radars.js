@@ -36,6 +36,7 @@ export function heurte(car, x, z) { for (const r of actifs()) { const a = r.x - 
 /* ---------- contrôle, à chaque image de conduite ---------- */
 let S = null, fin = false, reprise = 1, billet = 0, repos = 0; const F = { t: 9 };
 export const cine = () => !!S;
+/* éclair en cours, de 0 à 1 */ export const lueur = () => S?.r ? eclat() : 0;
 export function controle(car, limite, C = []) {
   const k = Math.round(Math.abs(car.v) * 3.6), sg = Math.sign(car.v) || 1, vx = Math.sin(car.h) * sg, vz = Math.cos(car.h) * sg; let pris = null;
   for (const r of actifs()) {
@@ -78,6 +79,6 @@ export function filme(cam, car) {
 const BL = new THREE.Color(0xf4f8ff), TU = new THREE.Color(0xffe2b8); export function eclaire(l, nuit) { const e = S?.r ? eclat() : 0; if (e < .01) { l.color.copy(TU); return; } l.color.copy(BL); l.intensity = e * (900 - 650 * nuit); l.position.set((S.r.x + S.p.x) / 2, Math.max(S.r.y, S.p.y) + 2.2, (S.r.z + S.p.z) / 2); }
 /* cliché : l'image affichée, recadrée sur la voiture, à prendre juste après le rendu */
 export function cliche(cv) {
-  if (!S?.r || S.photo || S.t < .85) return; S.photo = true; const c = $('#pv canvas'), g = c.getContext('2d'), w = Math.min(cv.width * .8, cv.height * .8 * 1.6), h = w / 1.6; g.filter = 'grayscale(1) contrast(1.25) brightness(1.15)'; g.drawImage(cv, (cv.width - w) / 2, (cv.height - h) / 2, w, h, 0, 0, c.width, c.height);
+  if (!S?.r || S.photo || S.t < .85) return; S.photo = true; const c = $('#pv canvas'), g = c.getContext('2d'), w = Math.min(cv.width * .8, cv.height * .52 * 1.6), h = w / 1.6; g.filter = 'grayscale(1) contrast(1.25) brightness(1.15)'; g.drawImage(cv, (cv.width - w) / 2, (cv.height - h) / 2, w, h, 0, 0, c.width, c.height);
   $('#pvv').textContent = `Flashé à ${S.k} km/h`; $('#pvl').textContent = `Limite : ${S.limite} km/h`; $('#pvr').textContent = S.nom; $('#pv').hidden = false; void c.offsetWidth; $('#pv').classList.add('vu'); billet = 6;
 }

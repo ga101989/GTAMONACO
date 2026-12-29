@@ -114,6 +114,8 @@ export function charge(choix) {
   attente = requete;
   return requete;
 }
+/* modèle choisi, pour en asseoir une copie au volant (conducteur.js) */
+export const modele = () => actif && { id: personnage.id, scene: actif.scene, yeux: personnage.yeux };
 export const corps = () => me, montre = b => { if (me) me.visible = b; };
 export function place(w, h = w.yaw) { Object.assign(etat, { vx: 0, vz: 0, vy: 0, h, sol: true, elan: 0, pose: 1, t: 0, v: 0, choc: 0 }); }
 /* un point est libre s'il est sur une chaussée, ou hors des bâtiments ; on ne sort pas d'un tunnel à travers sa paroi */

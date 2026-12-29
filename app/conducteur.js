@@ -69,6 +69,7 @@ function main(d, s) {
 function assied(d, x) {
   const { os, repos: r } = d, j = x.jante, [ex, ey, ez] = x.vues.conducteur, tourne = (n, a) => os[n].quaternion.copy(r[n].l).multiply(Q().setFromAxisAngle(X.clone().applyQuaternion(r[n].q.clone().invert()), a));
   for (const n of ['LeftShoulder', 'RightShoulder']) os[n].quaternion.copy(r[n].l); const D = REGLAGE.dos;
+  os.Head.scale.setScalar(1);      // réduite en vue conducteur : elle fausserait la hauteur des yeux
   tourne('Hips', -D - .06); tourne('Spine', .03); tourne('Spine1', .03); tourne('Spine2', .05); tourne('Neck', .1); tourne('Head', D - .15);
   d.racine.position.set(0, 0, 0); d.racine.removeFromParent(); d.racine.updateMatrixWorld(true);
   const oeil = os.Head.localToWorld(d.yeuxTete.clone()), ep = os.LeftArm.getWorldPosition(V()), bout = j.c.z + j.n.z * surJante(j, 0, 'h');

@@ -1,3 +1,4 @@
+import { obstacle } from './parking_casino.js';
 /* Personnage principal : corps MakeHuman habillé par pipeline/18_personnage (aucune photo), squelette Mixamo de 65 os, quatre animations.
    Le corps suit la direction du pas ; l'allure des animations est calée sur la vitesse réelle, les pieds ne glissent donc pas. */
 import * as THREE from 'three';
@@ -119,9 +120,9 @@ export const modele = () => actif && { id: personnage.id, scene: actif.scene, ye
 export const corps = () => me, montre = b => { if (me) me.visible = b; };
 export function place(w, h = w.yaw) { Object.assign(etat, { vx: 0, vz: 0, vy: 0, h, sol: true, elan: 0, pose: 1, t: 0, v: 0, choc: 0 }); }
 /* un point est libre s'il est sur une chaussée, ou hors des bâtiments ; on ne sort pas d'un tunnel à travers sa paroi */
-function libre(w, x, z) { const g = ground(x, z, w.y); return !grilleHit(x, z, w.y) && !poteauHit(x, z, w.y) && !piedHit(x, z, w.y, w) && !(!g.e && (blocked(x, z) || w.e?.t)) && g.y - w.y < (etat.sol ? .62 : .45) ? g : null; }
+function libre(w, x, z) { if (obstacle(x,z,w.y)) return null; const g = ground(x, z, w.y); return !grilleHit(x, z, w.y) && !poteauHit(x, z, w.y) && !piedHit(x, z, w.y, w) && !(!g.e && (blocked(x, z) || w.e?.t)) && g.y - w.y < (etat.sol ? .62 : .45) ? g : null; }
 /* place où descendre de la voiture : le personnage entier (son rayon) doit tenir hors des murs, grilles et poteaux, presque à la hauteur de la voiture */
-export function sortieLibre(x, z, y, tunnel) { const loin = { x: 1e9, z: 1e9 }; for (const [a, b] of [[0, 0], [RAYON, 0], [-RAYON, 0], [0, RAYON], [0, -RAYON]]) { const px = x + a, pz = z + b, g = ground(px, pz, y); if (g.y == null || grilleHit(px, pz, y) || poteauHit(px, pz, y) || piedHit(px, pz, y, loin) || !g.e && (blocked(px, pz) || tunnel) || Math.abs(g.y - y) > .62) return null; } return ground(x, z, y); }
+export function sortieLibre(x, z, y, tunnel) { const loin = { x: 1e9, z: 1e9 }; for (const [a, b] of [[0, 0], [RAYON, 0], [-RAYON, 0], [0, RAYON], [0, -RAYON]]) { const px = x + a, pz = z + b, g = ground(px, pz, y); if (obstacle(px,pz,y) || g.y == null || grilleHit(px, pz, y) || poteauHit(px, pz, y) || piedHit(px, pz, y, loin) || !g.e && (blocked(px, pz) || tunnel) || Math.abs(g.y - y) > .62) return null; } return ground(x, z, y); }
 const ecart = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 /* w : position ; f, s : touches avant et côté (yaw de la caméra) ; court, saute : touches ; autos : voitures à contourner */
 export function maj(w, dt, f, s, court, saute, autos = [], boites = []) {
@@ -162,7 +163,7 @@ export function camera(cam, w, dt, coupe) {
   if (!D) { cam.position.set(w.x, cv.y + personnage.yeux, w.z); cam.lookAt(w.x + sy * Math.cos(p), cv.y + personnage.yeux + Math.sin(p), w.z + cy * Math.cos(p)); return; }
   B.set(w.x, cv.y + personnage.yeux - .12, w.z); const cp = Math.cos(p), sp = Math.sin(p), max = T ? Math.min(D, 3.2) : D;
   // recul possible pour un décalage donné ; l'épaule choisie est celle qui laisse le plus de place, sinon la caméra se centre
-  const recul = c => { for (let r = .25; r <= max; r += .25) { const x = B.x - cy * c - sy * cp * r, z = B.z + sy * c - cy * cp * r, y = B.y + .18 - sp * r, g = ground(x, z, w.y); if (!g.e && (T || blocked(x, z)) || y < g.y + .22 && g.y - w.y < 4) return Math.max(.3, r - .3); } return max; };
+  const recul = c => { for (let r = .25; r <= max; r += .25) { const x = B.x - cy * c - sy * cp * r, z = B.z + sy * c - cy * cp * r, y = B.y + .18 - sp * r, g = ground(x, z, w.y); if (obstacle(x,z,w.y) || !g.e && (T || blocked(x, z)) || y < g.y + .22 && g.y - w.y < 4) return Math.max(.3, r - .3); } return max; };
   let c = .42, d = recul(.42); if (d < max - .2) for (const k of [0, -.42]) { const q = recul(k); if (q > d + .4) { d = q; c = k; } } cv.c += (c - cv.c) * (coupe ? 1 : 1 - Math.exp(-dt * 9)); const ox = -cy * cv.c, oz = sy * cv.c;
   cv.d = d < cv.d || coupe ? d + (cv.d - d) * (coupe ? 0 : Math.exp(-dt * 22)) : cv.d + (d - cv.d) * (1 - Math.exp(-dt * 4)); const e = Math.min(1, cv.d / 1.6);
   P.set(B.x + ox * e - sy * cp * cv.d, B.y + .18 - sp * cv.d, B.z + oz * e - cy * cp * cv.d); if (!T) P.y = Math.max(P.y, (ground(P.x, P.z, w.y).y ?? groundH(P.x, P.z)) + .2); cam.position.copy(P); cam.lookAt(P.x + sy * cp * 10, P.y + sp * 10, P.z + cy * cp * 10); if (cv.d < .6) montre(false);

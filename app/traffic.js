@@ -1,3 +1,4 @@
+import { solParking } from './parking_casino.js';
 import * as THREE from 'three';
 import W, { groundH, phase, blocked, surTrottoir, terrasse } from './world.js';
 import { heurte } from './choc.js';
@@ -38,7 +39,7 @@ export function surVoie(x, z, pad, y) { voies(x, z, pad, Rv); for (let i = 0; i 
 /* surface praticable à la hauteur y : moyenne des chaussées de ce niveau, pondérée par la proximité de leur axe, donc sans marche
    aux carrefours. Une chaussée l'emporte toujours sur le terrain : dans un tunnel, rien au-dessus ne peut soulever le véhicule. */
 const PAD = 1.2;
-export const ground = (x, z, y = 1e9) => sol(x, z, y, { y: 0, e: null });
+export const ground = (x, z, y = 1e9) => solParking(x, z, y) || sol(x, z, y, { y: 0, e: null });
 /* la même, écrite dans l'objet o fourni par l'appelant (hors chaussée, seuls y et e sont à jour) */
 export function sol(x, z, y, o) {
   const g = groundH(x, z), R = voies(x, z, PAD, Rs), n = R.n; if (y > 1e8) { y = g; for (let i = 0; i < n; i++) { const r = R.l[i]; if (!r.e.t && r.d < r.h && r.y > g - 1.5) y = Math.max(y, r.y); } }
@@ -131,7 +132,7 @@ const trie = (c, i) => { if (voitAuto(c.x, c.y, c.z)) { Lc.push(c); Li.push(i); 
 /* ---------- simulation : chaque voiture a son conducteur (ia.js) et suit les sens de circulation du graphe ---------- */
 export class Traffic {
   constructor(n, U, modeles) {
-    this.n = n; this.champ = new THREE.Frustum(); this.me = new THREE.Group(); this.couleurs = []; const nm = modeles?.length || 1, max = Math.ceil(n / nm) + 12;      // 12 : voitures garées (gares) de chaque modèle
+    this.n = n; this.champ = new THREE.Frustum(); this.me = new THREE.Group(); this.couleurs = []; const nm = modeles?.length || 1, max = Math.ceil(n / nm) + 12 + Math.ceil(32 / nm);      // 12 : voitures garées (gares) de chaque modèle
     this.gares = [];
     this.V = []; this.O = []; this.G = (modeles || [{ niv: [carGeo()] }]).map((m, im) => {
       const mat = modeles ? matModele(U, m.r) : carMat(U), pr = m.tex && [matProche(U, m.r, m.tex), matProche(U, m.r, m.tex, true)]; const cree = (g, mat) => { const o = new THREE.InstancedMesh(g, mat, max); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.setColorAt(0, new THREE.Color()); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.count = 0; this.me.add(o); return o; };
@@ -142,7 +143,7 @@ export class Traffic {
     });
     // ombre des voitures proches : la coque légère du même modèle, dessinée dans la seule passe d'ombre
     if (modeles) this.G.forEach((L, k) => { const s = L.find(o => !o.vitres && o !== L[2]) || L.at(-1), o = new THREE.InstancedMesh(s.geometry.clone(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), max); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.castShadow = true; o.frustumCulled = false; o.count = 0; o.ombre = true; this.me.add(o); this.O[k] = o; });
-    this.socle = socle(n + 12 * nm); this.me.add(this.socle); this.rayon = modeles?.map(m => m.r) || [.33]; this.boites = (modeles || [{ niv: [carGeo()] }]).map(m => { const g = m.niv[0]; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; return { L: (b.max.z - b.min.z) / 2 - .04, l: Math.min(.96, (b.max.x - b.min.x) / 2 - .08) }; }); this.C = []; const cols = ['#e8e9ea', '#e8e9ea', '#15171a', '#15171a', '#6d7276', '#a8adb1', '#1e2d4a', '#7a1519', '#c4bba6', '#2b3a33'];
+    this.socle = socle(max * nm); this.me.add(this.socle); this.rayon = modeles?.map(m => m.r) || [.33]; this.boites = (modeles || [{ niv: [carGeo()] }]).map(m => { const g = m.niv[0]; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; return { L: (b.max.z - b.min.z) / 2 - .04, l: Math.min(.96, (b.max.x - b.min.x) / 2 - .08) }; }); this.C = []; const cols = ['#e8e9ea', '#e8e9ea', '#15171a', '#15171a', '#6d7276', '#a8adb1', '#1e2d4a', '#7a1519', '#c4bba6', '#2b3a33'];
     for (let i = 0; i < n; i++) { this.C.push({ e: null, d: 1, s: 0, v: 0, x: 0, y: 0, z: 0, h: 0, p: 0, m: i % nm, r: 0, f: 0, ph: (i * 1.6180339) % (Math.PI * 2), nd: (i * 2.4142135) % (Math.PI * 2), n: i, allure: () => allure.k }); ia.caractere(this.C[i], i); this.couleurs.push(new THREE.Color(cols[(i * 7 + (i / nm | 0)) % cols.length])); }
     for (const s of W.feux) { let b = null; for (const r of roadsAt(s.p[0], s.p[2], 2.5)) if (Math.abs(r.y - s.p[1]) < 2.5 && (!b || r.d < b.d)) b = r; if (!b) continue; const nx = Math.sin(s.h), nz = -Math.cos(s.h), d = b.tx * nx + b.tz * nz < 0 ? 1 : -1; (b.e.feu ??= []).push({ s: b.s, d, f: s }); }
   }
@@ -199,7 +200,7 @@ export class Traffic {
   range(cam) {
     const vue = cam.position, zoom = (this.zoom || 1) / (this.finesse || 1); vise(cam); Lc.length = Li.length = Xc.length = Xi.length = 0;
     const lots = this.lots ??= (() => { const l = [...this.G.flat(), this.socle, ...this.O.filter(Boolean)]; for (const o of [...l]) if (o.vitres) l.push(o.vitres); suivis(l); return l; })(); for (const o of lots) o.count = 0;
-    for (let i = 0; i < this.C.length; i++) if (this.C[i].e) trie(this.C[i], i); for (const c of this.gares) if (lg(c.x - vue.x, c.z - vue.z) < Math.min(260, portee())) trie(c, -1);
+    for (let i = 0; i < this.C.length; i++) if (this.C[i].e) trie(this.C[i], i); for (const c of this.gares) if ((!c.parking || vue.y >= c.y - .15 && vue.y < c.y + 3.2) && lg(c.x - vue.x, c.z - vue.z) < Math.min(260, portee())) trie(c, -1);
     for (let k = 0; k < Lc.length; k++) this.pose(Lc[k], Li[k], vue, zoom); for (const o of lots) o.userData.vus = o.count; for (const o of this.O) if (o) o.userData.vus = 0; /* silhouettes d'ombre : jamais dans l'image */ for (let k = 0; k < Xc.length; k++) this.pose(Xc[k], Xi[k], vue, zoom); this.vus = Lc.length;
     for (const g of this.G) for (const o of g) { if (o.vitres && !o.count) o.vitres.count = 0; if (o.count) o.instanceMatrix.needsUpdate = o.instanceColor.needsUpdate = o.etat.needsUpdate = true; } if (this.socle.count) this.socle.instanceMatrix.needsUpdate = true; for (const o of this.O) if (o?.count) o.instanceMatrix.needsUpdate = true;
   }

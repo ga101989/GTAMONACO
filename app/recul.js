@@ -1,3 +1,4 @@
+import { obstacle } from './parking_casino.js';
 /* Caméra arrière sur les écrans intégrés. La caméra reste affichée une seconde après la sortie de marche arrière. */
 import * as THREE from 'three';
 import { blocked, barrHit, caisseHit } from './world.js';
@@ -61,7 +62,7 @@ export function distance(car, vehicules) {
     if (caisseHit(cx, cz, car.h, car.y, .05, l) || cabine(car, car.x - sn * d, car.z - cs * d)) return d;
     for (let i = -2; i <= 2; i++) {
       const s = l * i / 2, x = cx - cs * s, z = cz + sn * s;
-      if (barrHit(x, z, car.y)) return d;
+      if (obstacle(x,z,car.gy,.06) || barrHit(x, z, car.y)) return d;
       for (const b of proches) { const S = Math.sin(b.h), C = Math.cos(b.h), dx = x - b.x, dz = z - b.z; if (Math.abs(dx * S + dz * C) < b.L && Math.abs(dx * C - dz * S) < b.l) return d; }
       const g = ground(x, z, car.gy);
       if (tunnel ? !g.e || g.d > g.h + g.tr : !g.e && (blocked(x, z) || g.y - car.gy - D * Math.tan(car.p || 0) > .7)) return d;

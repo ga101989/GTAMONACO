@@ -156,7 +156,9 @@ Ville par zones (`app/zones.js`) : sol, routes, immeubles et balcons sont décou
 
 Le rendu (ombres douces, occlusion ambiante, brume, reflets, eau) est dans `app/rendu.js`, `app/world.js` et `app/textures.js`. La case « Effets de lumière » coupe les passes les plus coûteuses.
 
-Les parkings, leurs accès et les voies privées ne sont volontairement pas représentés.
+Le parking du Casino (`app/parking_casino.js`) est accessible depuis l’avenue de Monte-Carlo, côté Boulingrins, en face de la place du Casino. Sur la carte de pause, viser « Parking du Casino » (x = 125, z = −193). Entrer à droite sous le porche. Les barrières se lèvent automatiquement. Au niveau A, tourner à gauche pour descendre. Pour remonter depuis B, C ou D, prendre la rampe au fond. T permet de descendre de la voiture et d’y remonter. Les ascenseurs, la recharge et les caisses sont décoratifs.
+
+La disposition intérieure est estimée. Les 411 places reprennent le chiffre de [Luxe Pack Monaco](https://www.luxepackmonaco.com/fr/venir-en-voiture), différent des [537 indiquées par ParkMe](https://www.parkme.com/fr/lot/196026/casino-monaco-monaco). L’[agence du niveau B](https://chambrepatronalebatiment.mc/wp-content/uploads/2025/02/CPDB_Agenda2025_BD_v2.pdf#page=26) sert de repère. Le modèle se superpose au terrain existant sous les jardins, hors graphe du trafic et du GPS. Les autres parkings et les voies privées sont omis.
 
 ## Ce qui est mesuré, ce qui est interprété
 

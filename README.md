@@ -185,3 +185,5 @@ Trafic (modèles simplifiés, textures remplacées par des couleurs) :
 - [2019 Skoda Karoq](https://sketchfab.com/3d-models/2019-skoda-karoq-7e359874ebe744158eddc37c9da8f487) de BHP3D, CC-BY-4.0
 
 Les écrans GPS intégrés affichent la caméra de recul en vue conducteur dès que la voiture recule. La caméra reste active une seconde après la sortie de marche arrière, puis la carte revient automatiquement. Le GPS portable de l’Abarth conserve sa carte. Le rendu est partagé dans `app/recul.js`.
+
+Radar de recul : en marche arrière, dans toutes les voitures et toutes les vues, des bips signalent un mur, un poteau, une barrière ou un véhicule à moins de 1,80 m derrière. Ils se resserrent à l'approche et deviennent continus sous 30 cm. La touche M les coupe avec le son du moteur. Portée : `PORTEE` dans `app/recul.js` ; son : `aideRecul` dans `app/son.js`.

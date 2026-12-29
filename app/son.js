@@ -85,6 +85,15 @@ export async function carillon(nom, i) {
   if (c?.perce && b !== bufs.bip) { const ws = ctx.createWaveShaper(), hp = ctx.createBiquadFilter(), q = ctx.createGain(); ws.curve = Float32Array.from({ length: 1025 }, (_, i) => { const x = i / 512 - 1; return .5 * Math.tanh(4 * x) + .55 * (2 * x * x - 1) * Math.min(1, Math.abs(x) * 6); }); ws.oversample = '4x'; hp.type = 'highpass'; hp.frequency.value = 850; q.gain.value = c.perce * .45; g.connect(ws).connect(hp).connect(q).connect(li); }
   finAl = ctx.currentTime + n * d; for (let k = 0; k < n; k++) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(g); s.start(ctx.currentTime + .02 + k * d, 0, d); alerte.push(s); }
 }
+/* radar de recul : d = distance de l'obstacle en mètres, null pour le silence. Les bips se resserrent, puis le son devient continu sous 30 cm.
+   Le volume est programmé pour retomber tout seul : rien ne reste bloqué si le jeu se met en pause. */
+let rr, rrSuite = 0, rrFin = 0; export function aideRecul(d) {
+  if (!sortie) return; const t = ctx.currentTime;
+  if (d === null || muet || document.hidden) { if (rrFin > t) { rr.gain.cancelScheduledValues(t); rr.gain.setTargetAtTime(0, t, .008); } rrFin = rrSuite = 0; return; }
+  if (!rr) { const o = ctx.createOscillator(); rr = ctx.createGain(); rr.gain.value = 0; o.type = 'triangle'; o.frequency.value = 1150; o.connect(rr).connect(ctx.destination); o.start(); }
+  const continu = d < .3; if (!continu && t < rrSuite) return; const n = continu ? .15 : .07;
+  rr.gain.cancelScheduledValues(t); rr.gain.setTargetAtTime(.13, t, .004); rr.gain.setTargetAtTime(0, t + n, .008); rrFin = t + n + .05; rrSuite = continu ? 0 : t + .14 + (d - .3) * .32;
+}
 export const klaxonne = () => klOn;
 export const flash = () => lance(bufs?.flash, .8);
 export const clic = on => lance(bufs?.[on ? 'tic' : 'tac'], on ? .85 : .7);

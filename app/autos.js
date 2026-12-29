@@ -185,7 +185,7 @@ function bordPorsche(me) {
   };
 }
 export const chargeAbarth = () => monte({
-  nom: 'Abarth 500', son: 'essence', fichier: 'abarth_500.glb', rayon: .2965, teinte: { color: 0xe9ebec, roughness: .3, metalness: .05 }, vc: V(.3354, .9119, .374), va: V(0, .478, -.878).normalize(), bord: bordAbarth, projo: 9, jour: .95, feu: 1.5, mue: false, phare: [.67, 1.75],
+  nom: 'Abarth 500', son: 'abarth', fichier: 'abarth_500.glb', rayon: .2965, teinte: { color: 0xe9ebec, roughness: .3, metalness: .05 }, vc: V(.3354, .9119, .374), va: V(0, .478, -.878).normalize(), bord: bordAbarth, projo: 9, jour: .95, feu: 1.5, mue: false, phare: [.67, 1.75],
   mat: { jante: [0xffffff, .38, .45] }, cote: { AV: 1.15, VOIE: .695, L: 1.86, l: .81, m: 1.1 }, vues: { capot: [0, 1.13, .72], conducteur: [.335, 1.165, -.2], i: -.12, f: 62 },
   pv: { p: [0, .372, 1.909], i: -.02 }, pr: { p: [0, .757, -1.584], i: -.48 },
   retros: [{ de: 'miroir', b: [-.12, .12, 1.25, 1.32, .38, .5], i: .05, f: 13 }, { de: 'miroir', b: [.72, .93, .95, 1.1, .4, .6], nz: .4, l: .16, i: .05, f: 26 }, { de: 'miroir', b: [-.93, -.72, .95, 1.1, .4, .6], nz: .4, l: .16, i: .05, f: 26 }]
@@ -197,7 +197,7 @@ export const chargeBorn = () => monte({
   retros: [{ de: 'salon', b: [-.13, .13, 1.33, 1.43, .47, .55], i: .05, f: 13 }, { de: 'miroir', b: [.8, 1.07, 1, 1.16, .48, .56], nz: .4, l: .16, i: .05, f: 26 }, { de: 'miroir', b: [-1.07, -.8, 1, 1.16, .48, .56], nz: .4, l: .16, i: .05, f: 26 }]
 });
 export const chargePolo = () => monte({
-  nom: 'Volkswagen Polo', son: 'essence', fichier: 'polo_plus.glb', rayon: .305, teinte: { color: 0xc9ab04, roughness: .32, metalness: .3 }, vc: V(.3349, .8947, .345), va: V(0, .3948, -.9188).normalize(), bord: bordPolo, projo: 7, jour: 2.6, feu: 2, cligno: 6, mue: false, phare: [.68, 2.1],
+  nom: 'Volkswagen Polo', son: 'polo', fichier: 'polo_plus.glb', rayon: .305, teinte: { color: 0xc9ab04, roughness: .32, metalness: .3 }, vc: V(.3349, .8947, .345), va: V(0, .3948, -.9188).normalize(), bord: bordPolo, projo: 7, jour: 2.6, feu: 2, cligno: 6, mue: false, phare: [.68, 2.1],
   mat: { feu: [0xffffff], clig: [0xffffff], recul: [0xffffff], salon: [0xffffff, .7, 0, 1.25, .1], porte: [0xffffff, .75, 0, 1.25] }, cote: { AV: 1.28, VOIE: .745, L: 2.07, l: .88, m: 1.2 }, vues: { capot: [0, 1.17, .85], conducteur: [.335, 1.14, -.13], i: -.12, f: 62 },
   pv: { p: [0, .434, 2.086], i: 0 }, pr: { p: [0, .4995, -1.951], i: -.245 },
   retros: [{ de: 'miroir', b: [-.13, .13, 1.17, 1.27, .36, .4], i: .05, f: 13 }, { de: 'miroir', b: [.8, .99, .93, 1.07, .53, .62], nz: .4, l: .16, i: .05, f: 26 }, { de: 'miroir', b: [-.99, -.8, .93, 1.07, .53, .62], nz: .4, l: .16, i: .05, f: 26 }]

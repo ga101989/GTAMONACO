@@ -64,5 +64,5 @@ export async function charge() {
   };
   const piece = n => me.children.find(o => o.name === 'caisse|' + n), retros = equipe(me, [{ src: piece('inside_panel'), b: [-.11, .15, 1.19, 1.28, .17, .28], i: .05, f: 13 }, { src: piece('chrome'), b: [.87, 1.07, .95, 1.08, .41, .5], l: .16, i: .05, f: 26 }, { src: piece('chrome'), b: [-1.07, -.87, .95, 1.08, .41, .5], l: .16, i: .05, f: 26 }], [piece('body')]);
   const setColor = h => { const c = mats.get('body'); if (c) c.color.set(h); }; const setPlaque = o => { majPlaque(pv, o); majPlaque(pr, o); };
-  return { nom: 'Mercedes Classe E', retros, me, volant, axe: VA, maj, bord, mats, phare, setColor, setPlaque, cote: { AV, VOIE, L: 2.43, l: .93, m: 1.8 }, vues: { capot: [0, 1.17, .95], conducteur: [.36, 1.112, -.27], i: -.1, f: 60 }, eteindre: () => { phare.intensity = 0; } };
+  return { nom: 'Mercedes Classe E', son: 'v8', retros, me, volant, axe: VA, maj, bord, mats, phare, setColor, setPlaque, cote: { AV, VOIE, L: 2.43, l: .93, m: 1.8 }, vues: { capot: [0, 1.17, .95], conducteur: [.36, 1.112, -.27], i: -.1, f: 60 }, eteindre: () => { phare.intensity = 0; } };
 }

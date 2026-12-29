@@ -1,14 +1,17 @@
-/* Son de la voiture conduite : boîte automatique 8 rapports (régime d'après la vitesse et l'accélérateur), moteur synthétisé
-   dans moteur.worklet.js, crissement des pneus en glisse, écho dans les tunnels. Démarre au premier geste de l'utilisateur. */
-/* motorisations : km/h pour 1 000 tr/min à chaque rapport, régimes de passage, ralenti ; rup : coupure du rupteur, mont : montée en régime à vide (tr/min par seconde) */
+/* Son de la voiture conduite : boîte automatique 8 rapports (régime d'après la vitesse et l'accélérateur), moteur joué
+   par moteur.worklet.js, crissement des pneus en glisse, écho dans les tunnels. Démarre au premier geste de l'utilisateur. */
+/* t : synthèse de secours (moteur.worklet.js) ; nom : enregistrement joué dès qu'il est chargé (sons/<nom>.bin, pipeline/24_diesel.py et 26_moteurs.py).
+   motorisations : km/h pour 1 000 tr/min à chaque rapport, régimes de passage, ralenti ; rup : coupure du rupteur, mont : montée en régime à vide (tr/min par seconde) */
 const MOTEURS = {
   diesel: { t: 0, KMH: [10, 16.4, 24, 32.5, 43, 54.6, 67.6, 83], haut: 3500, bas: 1900, retro: [1450, 1150], ral: 820, rup: 4600, mont: 3000 },
-  x1: { t: 4, KMH: [9.6, 15.8, 23.2, 31.5, 41.6, 52.8, 65.4, 80], haut: 2750, bas: 1750, retro: [1350, 1080], ral: 780, rup: 4300, mont: 2800 },      // enregistrement fourni (sons/x1.bin) : passages vers 2 300 à 2 700 tr/min
-  essence: { t: 1, KMH: [8.4, 14.6, 21.5, 29, 37.5], haut: 4700, bas: 2300, retro: [2000, 1350], ral: 880, rup: 6600, mont: 5200 },
-  flat6: { t: 3, KMH: [8.9, 13.3, 18, 22.5, 27.2, 32, 37.5], haut: 8600, bas: 3100, retro: [4100, 1700], ral: 950, max: 9000, rup: 9000, mont: 9500 },      // six cylindres à plat atmosphérique, 9 000 tr/min
-  electrique: { t: 2, KMH: [13], haut: 1e9, bas: 1e9, retro: [0, 0], ral: 0 }      // un seul rapport, moteur à 16 000 tr/min
+  v8: { t: 1, nom: 'mercedes', KMH: [10.7, 16.4, 24.4, 34.2, 46.8, 57, 64], haut: 5900, bas: 1900, retro: [2600, 1200], ral: 630, max: 6500, rup: 6500, mont: 7000 },      // Classe E : V8 essence, compte-tours gradué jusqu'à 8 000
+  x1: { t: 0, nom: 'x1', KMH: [9.6, 15.8, 23.2, 31.5, 41.6, 52.8, 65.4, 80], haut: 2750, bas: 1750, retro: [1350, 1080], ral: 780, rup: 4300, mont: 2800 },      // enregistrement fourni (sons/x1.bin) : passages vers 2 300 à 2 700 tr/min
+  abarth: { t: 1, nom: 'abarth', KMH: [8.4, 14.6, 21.5, 29, 37.5], haut: 4700, bas: 2300, retro: [2000, 1350], ral: 820, rup: 6600, mont: 5200 },
+  polo: { t: 1, nom: 'polo', KMH: [8.4, 14.6, 21.5, 29, 37.5], haut: 4700, bas: 2300, retro: [2000, 1350], ral: 820, rup: 6200, mont: 5000 },
+  flat6: { t: 3, nom: 'porsche', KMH: [8.9, 13.3, 18, 22.5, 27.2, 32, 37.5], haut: 8600, bas: 3100, retro: [4100, 1700], ral: 950, max: 9000, rup: 9000, mont: 9500 },      // six cylindres à plat atmosphérique, 9 000 tr/min
+  electrique: { t: 2, nom: 'born', KMH: [13], haut: 1e9, bas: 1e9, retro: [0, 0], ral: 0 }      // un seul rapport, moteur à 16 000 tr/min
 }; let mot = MOTEURS.diesel;
-export function genre(g) { mot = MOTEURS[g] || MOTEURS.diesel; boite.n = 0; boite.unique = mot.KMH.length === 1; boite.regime = mot.ral; boite.max = mot.max || 4500; }
+export function genre(g) { mot = MOTEURS[g] || MOTEURS.diesel; boite.n = 0; boite.unique = mot.KMH.length === 1; boite.regime = mot.ral; boite.max = mot.max || 4500; reel(); }
 export const boite = { n: 0, regime: 800, charge: 0, t: 0, max: 4500, coupe: 0, pet: false };
 /* à l'arrêt, frein à main serré et pied sur l'accélérateur : moteur à vide, il grimpe jusqu'au rupteur, qui coupe l'injection
    quelques centièmes de seconde (le régime retombe, puis remonte : rupteur qui claque). Pas de rupteur sur l'électrique */
@@ -34,7 +37,7 @@ export function demarrer() {
   }).catch(e => { console.warn('Son indisponible :', e.message); });
 }
 export function joue(actif, glisse, tunnel) {
-  if (!noeud) return; if (!actif) { klaxon(false, true); sirene(null); silence(); } const t = ctx.currentTime, on = actif && !muet && !document.hidden; noeud.parameters.get('regime').value = boite.regime * (lent ? .5 : 1); noeud.parameters.get('charge').value = boite.charge; noeud.parameters.get('genre').value = mot.t; noeud.parameters.get('glisse').value = on ? glisse : 0; noeud.parameters.get('coupe').value = boite.coupe > 0 ? 1 : 0;
+  if (!noeud) return; if (!actif) { klaxon(false, true); sirene(null); silence(); } const t = ctx.currentTime, on = actif && !muet && !document.hidden; noeud.parameters.get('regime').value = boite.regime * (lent ? .5 : 1); noeud.parameters.get('charge').value = boite.charge; noeud.parameters.get('genre').value = mot.t !== 2 && mot.nom && recus[mot.nom] === true ? 4 : mot.t; noeud.parameters.get('glisse').value = on ? glisse : 0; noeud.parameters.get('coupe').value = boite.coupe > 0 ? 1 : 0;
   if (boite.pet) { boite.pet = false; if (on && (mot.t === 1 || mot.t === 3) && Math.random() < .6) lance(bufs?.pet, .22 + Math.random() * .25, .75 + Math.random() * .5); }      // pétarade d'échappement à la coupure (essence)
   const al = t < finAl - .1 ? .38 : 1; volume.gain.setTargetAtTime(on ? (.34 + .3 * boite.charge) * al : 0, t, .08);      // le moteur s'efface pendant un carillon
   echo.gain.setTargetAtTime(tunnel ? .55 : 0, t, .25);
@@ -60,8 +63,11 @@ export function klaxon(on, net) { if (!kl) return; if (net) klFin = 0; on = (!!o
 /* sirène à deux tons, avec distance, effet Doppler et côté */
 let si; function deuxTons(cv) { const g = ctx.createGain(), p = ctx.createBiquadFilter(), n = ctx.createStereoPanner(), O = [0, 5].map(d => { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = 435; o.detune.value = d; o.connect(p); o.start(); return o; }); p.type = 'lowpass'; p.frequency.value = 2600; g.gain.value = 0; p.connect(g).connect(n); n.connect(sortie); n.connect(cv); si = { g, p, n, O, ton: 0 }; }
 export function sirene(e) { if (!si) return; const t = ctx.currentTime, on = e && !muet && !document.hidden; si.g.gain.setTargetAtTime(on ? .085 / (1 + (e.d / 26) ** 1.5) : 0, t, .06); if (!on) return; const f = (t % 1.1 < .55 ? 435 : 580) * 343 / (343 + Math.max(-60, Math.min(60, e.v))) * (lent ? .55 : 1); if (Math.abs(f - si.ton) > .5) { si.ton = f; for (const o of si.O) o.frequency.setTargetAtTime(f, t, .012); } si.p.frequency.setTargetAtTime(lent ? 700 : Math.max(700, 3200 - e.d * 18), t, .1); si.n.pan.setTargetAtTime(Math.max(-1, Math.min(1, e.cote)) * .7, t, .08); }
-/* enregistrement du diesel de la X1, transmis au moteur audio */
-const reel = () => Promise.all([fetch('./sons/x1.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject(Error(r.status))), fetch('./sons/x1.json').then(r => r.json())]).then(([b, j]) => noeud.port.postMessage({ b, j }, [b])).catch(e => console.warn('Diesel enregistré indisponible :', e.message));
+/* enregistrement de la voiture conduite : chargé une seule fois, puis transmis au moteur audio */
+const recus = {}; function reel() {
+  const n = mot.nom; if (!noeud || !n) return; noeud.port.postMessage({ choix: n }); if (recus[n]) return; recus[n] = 'attente';
+  Promise.all([fetch(`./sons/${n}.bin`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(Error(r.status))), fetch(`./sons/${n}.json`).then(r => r.ok ? r.json() : Promise.reject(Error(r.status)))]).then(([b, j]) => { noeud.port.postMessage({ nom: n, b, j }, [b]); recus[n] = true; }).catch(e => { delete recus[n]; console.warn('Moteur enregistré indisponible :', e.message); });
+}
 /* station de lavage (laveur.js) : jets, brosses, soufflerie, moteur du chariot. Le volume retombe tout seul si rien ne le rappelle (pause) */
 let la; function laverie() {
   const f = ctx.sampleRate, B = ctx.createBuffer(1, f * 3, f), x = B.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = B; s.loop = true; const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; }, F = (t, h, q = .7) => { const p = ctx.createBiquadFilter(); p.type = t; p.frequency.value = h; p.Q.value = q; return p; }, O = (t, h) => { const o = ctx.createOscillator(); o.type = t; o.frequency.value = h; o.start(); return o; };

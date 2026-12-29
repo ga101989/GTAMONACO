@@ -57,7 +57,7 @@ Six voitures au choix dans le garage de l'accueil (`GARAGE` et `NOMS` dans `app/
 
 La BMW est dans `app/voiture.js` (modèle `app/modeles/bmw_x1.glb`), son combiné et son GPS dans `app/bord_bmw.js` : mise à l'échelle réelle, roues séparées, clignotants, feux de croisement.
 
-L'Abarth 500, la Cupra Born, la Volkswagen Polo Plus et la Porsche 911 GT3 Touring sont dans `app/autos.js` : une fiche par voiture (cotes, couleurs, places des plaques, rétroviseurs, feux) et un tableau de bord vivant chacune. Leurs modèles se refont avec `python pipeline/21_autos.py abarth <fichier.glb>` et `python pipeline/21_autos.py born <fichier.glb>` (de même `polo` et `porsche`). Le bruit de chaque motorisation (diesel, essence, six cylindres à plat, électrique) se règle dans `MOTEURS` (`app/son.js`) et `app/moteur.worklet.js`.
+L'Abarth 500, la Cupra Born, la Volkswagen Polo Plus et la Porsche 911 GT3 Touring sont dans `app/autos.js` : une fiche par voiture (cotes, couleurs, places des plaques, rétroviseurs, feux) et un tableau de bord vivant chacune. Leurs modèles se refont avec `python pipeline/21_autos.py abarth <fichier.glb>` et `python pipeline/21_autos.py born <fichier.glb>` (de même `polo` et `porsche`). Le bruit de chaque motorisation (V8, quatre cylindres turbo, six cylindres à plat, diesel, électrique) se règle dans `MOTEURS` (`app/son.js`) et `app/moteur.worklet.js`.
 
 | Touche | Action |
 |---|---|
@@ -101,7 +101,7 @@ blender -b "$MAKEHUMAN/base_axel.blend" --python-exit-code 1 -P personnage/2_exp
 python 18_personnage.py --perso axel
 ```
 
-Le son est synthétisé (`app/son.js` : boîte 8 rapports, `app/moteur.worklet.js` : moteur diesel), sauf le moteur de la X1 et les carillons. Le diesel de la X1 vient d'un enregistrement fourni : `python pipeline/24_diesel.py enregistrement.wav` y suit le régime, en tire douze boucles à régime constant (ralenti, accélération, lâcher) et écrit `app/sons/x1.bin` et `x1.json`, que `moteur.worklet.js` fond entre elles selon le régime et l'accélérateur. Les carillons d'alerte sont des enregistrements (`app/sons` : `vw.mp3` pour la Polo et la Cupra Born, `bmw.mp3`, `porsche.mp3`) ; l'Abarth et la Mercedes ont un bip calculé.
+Les moteurs sont des enregistrements découpés en boucles (`app/sons`), joués par `app/moteur.worklet.js` ; `app/son.js` calcule la boîte et le régime. Une synthèse prend le relais tant qu'un fichier n'est pas chargé. `python pipeline/26_moteurs.py dossier` refait ceux des autres voitures que la X1 ; la Polo utilise le moteur de Volkswagen Golf 7 et 8, et le sifflement de la Cupra Born reste calculé. Le diesel de la X1 vient d'un enregistrement fourni : `python pipeline/24_diesel.py enregistrement.wav` y suit le régime, en tire douze boucles à régime constant (ralenti, accélération, lâcher) et écrit `app/sons/x1.bin` et `x1.json`, que `moteur.worklet.js` fond entre elles selon le régime et l'accélérateur. Les carillons d'alerte sont des enregistrements (`app/sons` : `vw.mp3` pour la Polo et la Cupra Born, `bmw.mp3`, `porsche.mp3`) ; l'Abarth et la Mercedes ont un bip calculé.
 
 Pannes (`app/pannes.js`) : les chocs s'accumulent, et rouler longtemps à fond ou accélérer avec le frein à main fait chauffer le moteur ou la transmission. Le même carillon sonne tant que le frein à main est tiré, et une fois quand on dépasse la limitation (`rappel`). Le voyant passe à l'orange, puis au rouge, avec le carillon de la marque. Une surchauffe s'éteint en roulant doucement ; un choc se répare avec R ou en repassant par le garage. Seuils dans `reglage`.
 
@@ -175,6 +175,16 @@ Voiture : « [2021 Volkswagen Polo Plus](https://sketchfab.com/3d-models/2021-vo
 Voiture : « [2022 Porsche 911 GT3 Touring (992)](https://sketchfab.com/3d-models/2022-porsche-911-gt3-touring-992-a76364a3d50c4d78912a28250cb57be5) » de [Ddiaz Design](https://sketchfab.com/ddiaz-design), sous licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (usage non commercial).
 
 Voiture : « [2022-2024 Cupra Born](https://sketchfab.com/3d-models/2022-2024-cupra-born-c41e05dde4244592898e62fae766e8a8) » de BloxBloger, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), usage non commercial, modifiée (échelle, triangles réduits de 961 000 à 246 000, organes séparés, plaques, écrans).
+
+Bruits de moteur, modifiés (découpés en boucles à régime constant), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ; Wikimedia Commons n'a pas encore vérifié ces licences :
+
+- Porsche : [Porsche 911 GT3 (991), échappement Armytrix](https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_%28991%29_with_Armytrix_exhaust_-_engine_and_exhaust_sound_%28YouTube_aDPmym_3HB0%29.opus) de CARSMANIA
+- Mercedes : [Mercedes E 500 (W212)](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E_500_%28W212%29_-_engine_and_exhaust_sound_%28YouTube_Wc_M6LxSbgo%29.opus) de MEC DESIGN
+- Mercedes : [Mercedes E 63 AMG (W212), échappement Fi](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E_63_AMG_%28W212%29_with_Fi_Exhaust_system_-_engine_and_exhaust_sound_%28YouTube_pk3EPrMkGRQ%29.opus) de FiExhaust
+- Abarth : [Abarth 500](https://commons.wikimedia.org/wiki/File:Abarth_500_-_engine_and_exhaust_sound_%28YouTube_pU-hrpp625w%29.opus) de Calvin MotorSport
+- Polo : [Volkswagen Golf 8, échappement Armytrix](https://commons.wikimedia.org/wiki/File:Volkswagen_Golf_Mk8_with_Armytrix_exhaust_-_engine_and_exhaust_sound_%28YouTube_RX2MS23ui1A%29.opus) de ARMYTRIX OFFICIAL SECOND CHANNEL
+- Polo : [Volkswagen Golf 7, échappement Armytrix](https://commons.wikimedia.org/wiki/File:Volkswagen_Golf_Mk7_with_Armytrix_exhaust_-_engine_and_exhaust_sound_%28YouTube_bmz77UUEUqc%29.opus) de ARMYTRIX OFFICIAL SECOND CHANNEL
+- Cupra Born (roulement) : [Electric car start-up and drive away](https://freesound.org/s/324119/) de evsecrets, CC0
 
 Trafic (modèles simplifiés, textures remplacées par des couleurs) :
 

@@ -62,7 +62,7 @@ L'Abarth 500, la Cupra Born, la Volkswagen Polo Plus et la Porsche 911 GT3 Touri
 | Touche | Action |
 |---|---|
 | Flèches ou ZQSD | accélérer, freiner, tourner |
-| Espace | frein à main : l'arrière décroche (drift), contre-braquer pour rattraper |
+| Espace | frein à main : l'arrière décroche (drift). Le garder avec les gaz pour tenir la glisse ; tourner serre la courbe, lâcher la direction l'élargit, contre-braquer une seconde change de côté. Réglages : `DRIFT` dans `app/main.js` |
 | A, E | clignotant gauche, droit (retour automatique) |
 | X | feux de détresse |
 | L | feux de croisement (automatiques la nuit et en tunnel) |

@@ -9,6 +9,7 @@ import { ecran } from './carte.js';
 import { plaque, majPlaque } from './plaque.js';
 import { toile, lumineux, gps, panneau, temoin, POL } from './ecrans.js';
 import { dessine } from './pannes.js';
+import { habitaclePolo } from './habitacle_polo.js';
 import { equipe } from './retros.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, DEMULT = 8, BLANC = new THREE.Color(1, .96, .9), AMBRE = new THREE.Color(1, .13, 0), ROUGE = new THREE.Color(1, .012, .008);
 const std = o => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .8, metalness: 0, ...o });
@@ -31,6 +32,14 @@ function matiere(m, teinte, propre) {
 async function monte(D) {
   const { scene } = await new GLTFLoader().loadAsync('./modeles/' + D.fichier), me = new THREE.Group(), R = [], mats = new Map(), O = { caisse: me }, { AV, VOIE } = D.cote, RY = [D.rayon].flat(), rv = i => RY[i >> 1] ?? RY[0], VX = D.voies || [VOIE, VOIE];
   for (let i = 0; i < 4; i++) { const p = new THREE.Group(), r = new THREE.Group(); p.position.set((i & 1 ? 1 : -1) * VX[i >> 1], rv(i), i & 2 ? -AV : AV); p.add(r); me.add(p); R.push({ p, r }); O['r' + i] = r; O['e' + i] = p; }
+  // Les textures proches de la caméra conducteur doivent rester lisibles en biais.
+  if (D.texturesHabitacle) scene.traverse(o => {
+    if (!o.isMesh || !D.texturesHabitacle.includes(o.material.name)) return;
+    for (const t of [o.material.map, o.material.normalMap]) if (t) {
+      t.anisotropy = 16; t.magFilter = THREE.LinearFilter;
+      t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+    }
+  });
   const volant = O.volant = new THREE.Group(); volant.position.copy(D.vc); me.add(volant);
   for (const o of [...scene.children]) {
     const [ou, n] = (o.userData.name || o.name).split('|'), m = mats.get(o.material.name) || mats.set(o.material.name, matiere(o.material, D.teinte, D.mat || {})).get(o.material.name), a = new THREE.Mesh(o.geometry, m); a.name = ou + '|' + n;
@@ -158,7 +167,8 @@ const cadran = (g, x, y, r, max, pas, sous, txt, rouge = 1e9) => { g.lineWidth =
 const aiguille = (g, x, y, r0, r1, f, l, c) => { const a = (225 - 270 * Math.max(0, Math.min(1, f))) * RAD, q = Math.cos(a), s = -Math.sin(a); g.lineCap = 'round'; g.lineWidth = l; g.strokeStyle = c; g.beginPath(); g.moveTo(x + q * r0, y + s * r0); g.lineTo(x + q * r1, y + s * r1); g.stroke(); };
 const image = (l, h, f) => { const c = document.createElement('canvas'); c.width = l; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#07080a'; g.fillRect(0, 0, l, h); g.textAlign = 'center'; g.textBaseline = 'middle'; f(g); return c; };
 function bordPolo(me) {
-  const F = image(1200, 496, g => { cadran(g, 232, 248, 222, 8, 1, 4, v => v, 6.5); cadran(g, 968, 248, 222, 240, 20, 2, v => v); g.fillStyle = '#9aa1a6'; g.font = `500 22px ${POL}`; g.fillText('tr/min × 1000', 232, 380); g.fillText('km/h', 968, 380); }), T = toile(1200, 496), n = [0, .655, -.755], e1 = pose(me, new THREE.Mesh(new THREE.PlaneGeometry(.262, .1083), lumineux(T.t, 'combine')), [.336, .9195, .6055], n), nav = gps(.234, .114, 1024, 499); pose(me, nav.me, [-.0125, .907, .5262], [.097, .3, -.949]);
+  habitaclePolo(me);
+  const F = image(1200, 496, g => { cadran(g, 232, 248, 222, 8, 1, 4, v => v, 6.5); cadran(g, 968, 248, 222, 240, 20, 2, v => v); g.fillStyle = '#9aa1a6'; g.font = `500 22px ${POL}`; g.fillText('tr/min × 1000', 232, 380); g.fillText('km/h', 968, 380); }), T = toile(1200, 496, 2), n = [0, .655, -.755], e1 = pose(me, new THREE.Mesh(new THREE.PlaneGeometry(.262, .1083), lumineux(T.t, 'combine')), [.336, .9195, .6055], n), nav = gps(.212, .108, 1024, 499); pose(me, nav.me, [-.014, .907, .5254], [.097, .3, -.949]);
   let km = 0, t = 9, reg = 850;
   return {
     nuit: on => { e1.material.emissiveIntensity = nav.me.material.emissiveIntensity = on ? .95 : 1.9; },
@@ -197,7 +207,7 @@ export const chargeBorn = () => monte({
   retros: [{ de: 'salon', b: [-.13, .13, 1.33, 1.43, .47, .55], i: .05, f: 13 }, { de: 'miroir', b: [.8, 1.07, 1, 1.16, .48, .56], nz: .4, l: .16, i: .05, f: 26 }, { de: 'miroir', b: [-1.07, -.8, 1, 1.16, .48, .56], nz: .4, l: .16, i: .05, f: 26 }]
 });
 export const chargePolo = () => monte({
-  nom: 'Volkswagen Polo', son: 'polo', fichier: 'polo_plus.glb', rayon: .305, teinte: { color: 0xc9ab04, roughness: .32, metalness: .3 }, vc: V(.3349, .8947, .345), va: V(0, .3948, -.9188).normalize(), bord: bordPolo, projo: 7, jour: 2.6, feu: 2, cligno: 6, mue: false, phare: [.68, 2.1],
+  nom: 'Volkswagen Polo', son: 'polo', fichier: 'polo_plus.glb', texturesHabitacle: ['salon', 'porte', 'porte_ar', 'siege', 'tapis'], rayon: .305, teinte: { color: 0xc9ab04, roughness: .32, metalness: .3 }, vc: V(.3349, .8947, .345), va: V(0, .3948, -.9188).normalize(), bord: bordPolo, projo: 7, jour: 2.6, feu: 2, cligno: 6, mue: false, phare: [.68, 2.1],
   mat: { feu: [0xffffff], clig: [0xffffff], recul: [0xffffff], salon: [0xffffff, .7, 0, 1.25, .1], porte: [0xffffff, .75, 0, 1.25] }, cote: { AV: 1.28, VOIE: .745, L: 2.07, l: .88, m: 1.2 }, vues: { capot: [0, 1.17, .85], conducteur: [.335, 1.14, -.13], i: -.12, f: 62 },
   pv: { p: [0, .434, 2.086], i: 0 }, pr: { p: [0, .4995, -1.951], i: -.245 },
   retros: [{ de: 'miroir', b: [-.13, .13, 1.17, 1.27, .36, .4], i: .05, f: 13 }, { de: 'miroir', b: [.8, .99, .93, 1.07, .53, .62], nz: .4, l: .16, i: .05, f: 26 }, { de: 'miroir', b: [-.99, -.8, .93, 1.07, .53, .62], nz: .4, l: .16, i: .05, f: 26 }]

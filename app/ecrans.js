@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ecran } from './carte.js';
 export const POL = '-apple-system,"Helvetica Neue",Arial,sans-serif';
-export const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { g: c.getContext('2d', { alpha: false }), t, w, h }; };
+export const toile = (w, h, definition = 1) => { const c = document.createElement('canvas'); c.width = w * definition; c.height = h * definition; const g = c.getContext('2d', { alpha: false }); g.scale(definition, definition); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { g, t, w, h }; };
 export const lumineux = (t, n) => new THREE.MeshStandardMaterial({ name: n, color: 0x000000, emissive: 0xffffff, emissiveMap: t, roughness: .35, metalness: 0 });
 /* carte GPS : L × H mètres, l × h pixels, redessinée quinze fois par seconde quand on la regarde */
 export function gps(L, H, l, h) { const T = toile(l, h), me = new THREE.Mesh(new THREE.PlaneGeometry(L, H), lumineux(T.t, 'gps')); let t = 9; return { me, maj(car, dt, dedans, rue) { if (!dedans) { t = 9; return; } t += dt; if (t > .066) { ecran(T.g, l, h, car, t, rue); t = 0; T.t.needsUpdate = true; } } }; }

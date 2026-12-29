@@ -177,15 +177,17 @@ B=bytearray(); BV=[]; AC=[]; IM=[]; TX=[]; MA=[]; ME=[]; NO=[]
 def bv(d,cible=None):
     while len(B)%4: B.append(0)
     BV.append({'buffer':0,'byteOffset':len(B),'byteLength':len(d),**({'target':cible} if cible else {})}); B.extend(d); return len(BV)-1
-memo={}; GRAND={j['textures'][x['pbrMetallicRoughness']['baseColorTexture']['index']]['source'] for x in j['materials'] if x['name'] in('inner_car','BAD_L')}
+memo={}; GRAND={j['textures'][x['pbrMetallicRoughness']['baseColorTexture']['index']]['source'] for x in j['materials'] if x['name'] in('inner_car','BAD_L','inner_door','inner_door_2','chairs','tapete')}
 def tex(info,alpha,mx=512):
     i=j['textures'][info['index']]['source']
-    if AUTO=='polo' and i in GRAND: mx=1024
+    # Garder les détails d'origine de l'habitacle, vus de très près en conduite.
+    habitacle=AUTO=='polo' and i in GRAND
+    if habitacle: mx=4096
     if (i,alpha) in memo: return memo[i,alpha]
     im=Image.open(io.BytesIO(img(i))); im=im.convert('RGBA' if alpha else 'RGB')
     if alpha: q=np.array(im); q[q[...,3]<6,:3]=200; im=Image.fromarray(q)
     t=min(mx,max(im.size)); k=t/max(im.size); im=im if k==1 else im.resize((max(1,round(im.size[0]*k)),max(1,round(im.size[1]*k))),Image.LANCZOS)
-    f=io.BytesIO(); im.save(f,'WEBP',**({'lossless':True} if t<=256 else {'quality':88,'method':6})); IM.append({'bufferView':bv(f.getvalue()),'mimeType':'image/webp'}); TX.append({'sampler':0,'extensions':{'EXT_texture_webp':{'source':len(IM)-1}}}); memo[i,alpha]={'index':len(TX)-1}; return memo[i,alpha]
+    f=io.BytesIO(); im.save(f,'WEBP',**({'lossless':True} if t<=256 or habitacle else {'quality':88,'method':6})); IM.append({'bufferView':bv(f.getvalue()),'mimeType':'image/webp'}); TX.append({'sampler':0,'extensions':{'EXT_texture_webp':{'source':len(IM)-1}}}); memo[i,alpha]={'index':len(TX)-1}; return memo[i,alpha]
 UVS=set(); ids={}; tot=0
 for (o,m),Lm in sorted(O.items()):
     if m not in ids:

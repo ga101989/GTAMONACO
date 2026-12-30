@@ -4,7 +4,7 @@ import { morceau, range, total, premier, VIDE } from './zones.js'; import { VOIL
 import { bande, LECTURE } from './moulures.js';
 import { charge as chargeLumiere } from './lumiere.js';
 import { lg, lg3 } from './reserve.js';
-import { libere as free, positions, textures } from './quantifie.js';
+import { libere as free, positions, posePositions, textures, poseTextures } from './quantifie.js';
 import { dessins, facadeArrays, surfaces, waterNormals, moulures, SignAtlas, FSTY, FVAR } from './textures.js';
 import { D } from './ville.js'; export { D };
 const json = u => fetch(D + u).then(r => { if (!r.ok) throw Error(u + ' : ' + r.status); return r.json(); });
@@ -15,7 +15,9 @@ export default W;
 const layer = n => { const g = new THREE.Group(); g.name = n; W.layers[n] = g; W.group.add(g); return g; };
 async function bin(u, onp) { const r = await fetch(D + u); if (!r.ok) throw Error(u); const n = +r.headers.get('content-length'), out = new Uint8Array(n), rd = r.body.getReader(); let o = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; out.set(value, o); o += value.length; onp?.(value.length); } return out.buffer; }
 /* coordonnées de texture d'un morceau, seulement si sa matière s'en sert */
-const UV = (q, b, o, m) => { if (m.map || m.normalMap || m.roughnessMap || m.userData.uv) textures(q, new Float32Array(b, o.u, o.n * 2), o.n); };
+const lisUV = m => !!(m.map || m.normalMap || m.roughnessMap || m.userData.uv), UV = (q, b, o, m) => { if (o.qu) poseTextures(q, new Uint16Array(b, o.u, o.n * 2), o.qu); else if (o.u !== undefined && lisUV(m)) { const s = new Float32Array(b, o.u, o.n * 2); if (o.qp) poseTextures(q, s); else textures(q, s, o.n); } };
+/* positions d'un morceau : déjà compactes s'il vient de zones.js (qp) */
+const POS = (q, b, o) => { if (o.qp) posePositions(q, new Uint16Array(b, o.p, o.n * 4), o.qp); else positions(q, new Float32Array(b, o.p, o.n * 3), o.n); };
 const N8 = (b, o, n) => free(new THREE.BufferAttribute(new Int8Array(b, o, n * 4), 4, true));
 const C8 = (b, o, n, norm = true) => free(new THREE.BufferAttribute(new Uint8Array(b, o, n * 4), 4, norm));
 const IX = (b, o, n, big = 1) => free(new THREE.BufferAttribute(big ? new Uint32Array(b, o, n) : new Uint16Array(b, o, n), 1));
@@ -26,7 +28,7 @@ function absent(mat, o) { const me = new THREE.Mesh(VIDE, mat); me.userData = { 
 const rend = me => { for (const q of me.userData.L || []) q.dispose(); Object.assign(me.userData, { L: null, G: null, ok: false }); me.geometry = VIDE; me.visible = false; };
 /* maillage allégé : sommets communs, un index par niveau de détail (pipeline/15_alleger.mjs) */
 function niveaux(b, o, att) {
-  const q0 = new THREE.BufferGeometry(); positions(q0, new Float32Array(b, o.p, o.n * 3), o.n); att(q0); boite(q0, o);
+  const q0 = new THREE.BufferGeometry(); POS(q0, b, o); att(q0); boite(q0, o);
   return o.l.map(([ix, i], k) => { const q = k ? new THREE.BufferGeometry() : q0; if (k) { for (const n in q0.attributes) q.setAttribute(n, q0.attributes[n]); q.boundingBox = q0.boundingBox; q.boundingSphere = q0.boundingSphere; } q.setIndex(IX(b, ix, i, o.b)); return q; });
 }
 const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -36,7 +38,7 @@ float caustique(vec2 p,float t){vec2 w=vec2(vn(p*.7+t*.31),vn(p*.7-t*.27+7.))*1.
 const BUMP = `vec3 bosse(vec3 N,float h){vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition),A=cross(Y,N),B=cross(N,X);float d=dot(X,A);vec3 g=sign(d)*(dFdx(h)*A+dFdy(h)*B);return normalize(abs(d)*N-g);}`;
 /* ajoute la position monde aux shaders standards */
 export function patch(m, { head = '', vhead = '', vbody = '', color = '', rough = '', normal = '', emis = '' }, key, uni = {}) {
-  m.userData.uv = /\buv\b/.test(vhead + vbody);
+  m.userData.uv = /\buv\b/.test(vhead + vbody); m.userData.uni = uni; /* textures propres à cette matière, envoyées d'avance (main.js) */
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uni, { uNight: U.night, uTime: U.time, uXray: U.xray, uMir: U.uMir, tLamp: U.tLamp });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;varying vec3 vWN;${vhead}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvW=(modelMatrix*wq).xyz;vWN=normal;${vbody}`);
@@ -183,7 +185,7 @@ function terrain(j, S) {
   }
 const fm = patch(std({ roughness: 1 }), { head: 'uniform sampler2D tFar,tRock;' + SOL, color: `vec3 nW=normalize(vWN);float dC=length(cameraPosition-vW);vec3 sw=texture2D(tFar,vec2((vW.x+8000.)/16000.,1.-(vW.z+10000.)/16000.)).rgb;vec3 oc=sol(sw,vW,dC);oc=mix(oc,texture2D(tRock,vW.xz/60.).rgb*vec3(.95,.9,.8),smoothstep(.72,.5,nW.y)*.8);diffuseColor.rgb=vW.y<-5.?vec3(.012,.06,.095):oc;` }, 'far', { tFar: U.tFar, tRock: { value: S.rock.map } }); W.farM = fm;
   { const p = new THREE.PlaneGeometry(4420, 4820); p.rotateX(-Math.PI / 2); p.translate(0, -34, 0); const f = new THREE.Mesh(p, fm); f.name = 'fond'; g.add(f); }      // sous le fond marin : aucune fente entre deux carreaux ne laisse voir le ciel
-  for (const t of j.far) { const me = absent(fm, t); morceau('terrain_l.bin', t, R => R, (b, t) => { const q = new THREE.BufferGeometry(); positions(q, new Float32Array(b, t.p, t.n * 3), t.n); q.setAttribute('normal', N8(b, t.nr, t.n)); q.setIndex(IX(b, t.ix, t.i)); boite(q, t); me.geometry = q; me.userData.L = [q]; me.userData.ok = true; }, () => rend(me)); (W.farMeshes ??= []).push(me); g.add(me); }
+  for (const t of j.far) { const me = absent(fm, t); morceau('terrain_l.bin', t, R => R, (b, t) => { const q = new THREE.BufferGeometry(); POS(q, b, t); q.setAttribute('normal', N8(b, t.nr, t.n)); q.setIndex(IX(b, t.ix, t.i)); boite(q, t); me.geometry = q; me.userData.L = [q]; me.userData.ok = true; }, () => rend(me)); (W.farMeshes ??= []).push(me); g.add(me); }
 }
 /* finesse voulue k (0 fin … 3 grossier), ou la plus proche parmi celles en mémoire */
 const finesse = (u, k) => { for (let i = k; i < 4; i++) if (u.G[i]) return u.G[i]; for (let i = k; i--;) if (u.G[i]) return u.G[i]; return VIDE; };
@@ -217,7 +219,7 @@ function buildings(j) {
     emis: `totalEmissiveRadiance+=mix(vec3(1.,.72,.42),vec3(1.,.9,.75),hs)*lit*uNight*(.35+hs*.9);`
   }, 'wall', { tFa: { value: ca }, tFb: { value: cb }, ...moul() });
   m.onBeforeCompile = (f => s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=fb.g*.55;'); })(m.onBeforeCompile); W.wallM = m;
-  const add = (o, mat, cb2) => { const me = absent(mat, o); morceau('buildings_l.bin', o, R => R, (b, o) => { me.userData.L = niveaux(b, o, q => { q.setAttribute('normal', N8(b, o.nr, o.n)); UV(q, b, o, mat); cb2(q, b, o); }); me.geometry = me.userData.L[0]; me.userData.ok = true; }, () => rend(me)); me.castShadow = me.receiveShadow = true; g.add(me); return me; };
+  const add = (o, mat, cb2) => { const me = absent(mat, o); morceau('buildings_l.bin', o, R => R, (b, o) => { me.userData.L = niveaux(b, o, q => { q.setAttribute('normal', N8(b, o.nr, o.n)); UV(q, b, o, mat); cb2(q, b, o); }); me.geometry = me.userData.L[0]; me.userData.ok = true; }, () => rend(me), lisUV(mat)); me.castShadow = me.receiveShadow = true; g.add(me); return me; };
   for (const o of j.walls) add(o, m, (q, b, o) => { q.setAttribute('aA', C8(b, o.a, o.n, false)); q.setAttribute('aC', C8(b, o.c, o.n)); });
   const rm = patch(std({ side: THREE.DoubleSide, roughness: .88 }), {
     vhead: 'attribute vec4 aC;varying vec4 vC;', vbody: 'vC=aC;', head: 'varying vec4 vC;',
@@ -266,7 +268,7 @@ function meshes(name, j, b, S, fichier) {
   for (const o of j) {
     const fait = (b, o) => { const att = q => { q.setAttribute('normal', N8(b, o.nr, o.n)); UV(q, b, o, M(o.m)); }; let L; if (o.l) L = niveaux(b, o, att); else { const q = new THREE.BufferGeometry(); positions(q, new Float32Array(b, o.p, o.n * 3), o.n); att(q); q.setIndex(IX(b, o.ix, o.i)); bounds(q, new Float32Array(b, o.p, o.n * 3), o.n); L = [q]; } return L; };
     const L = fichier ? [] : fait(b, o), me = fichier ? absent(M(o.m), o) : new THREE.Mesh(L[0], M(o.m)); me.receiveShadow = true; me.castShadow = !['mark', 'asphalt', 'sidewalk', 'brique', 'caniveau', 'vibreur', 'massif', 'parvis', 'kerbtop', 'pool', 'tunnellight', 'lampeorange', 'baie', 'balglass', 'kerb', 'grillage'].includes(o.m); Object.assign(me.userData, { m: o.m, G: L.length > 1 ? L : null, S: name === 'balcons' ? [220] : [110, 420], far: { mark: 800, caniveau: 420, vibreur: 900, lampeorange: 900, colonne: 600, kerb: 420, kerbtop: 700, rail: 500, grillage: 320, poteau: 260, steps: 1000, balglass: 700, balcony: 1700, tunnellight: 900 }[o.m] || 0 }); if (o.m === 'mark') me.renderOrder = 1; g.add(me);
-    if (fichier) { const u = me.userData; morceau(fichier, o, R => u.far ? Math.min(R, u.far * (o.m === 'tunnellight' ? 1 : Math.min(1, R / 1500))) : R, (b, o) => { u.L = fait(b, o); u.G = u.L.length > 1 ? u.L : null; me.geometry = u.L[u.L.length - 1]; u.ok = true; }, () => rend(me)); }
+    if (fichier) { const u = me.userData; morceau(fichier, o, R => u.far ? Math.min(R, u.far * (o.m === 'tunnellight' ? 1 : Math.min(1, R / 1500))) : R, (b, o) => { u.L = fait(b, o); u.G = u.L.length > 1 ? u.L : null; me.geometry = u.L[u.L.length - 1]; u.ok = true; }, () => rend(me), lisUV(M(o.m))); }
   }
 }
 /* ================= végétation ================= */

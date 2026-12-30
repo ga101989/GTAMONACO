@@ -22,7 +22,7 @@ async function lit(f, s, e) {
 function demande(m, t) {
   const V = F[m.f]; let i = m.rang, j = i, n = m.e - m.s; const ok = k => V[k] && V[k].voulu && V[k].x === 0; for (let g = true; g && n < REGLAGE.lot;) { g = false; if (ok(j + 1) && V[j + 1].s - V[j].e < 8) { j++; n += V[j].e - V[j].s; g = true; } if (ok(i - 1) && V[i].s - V[i - 1].e < 8) { i--; n += V[i].e - V[i].s; g = true; } }
   const L = V.slice(i, j + 1), s = V[i].s; L.forEach(q => q.x = 1); actives++;
-  lit(m.f, s, V[j].e).then(b => { for (const q of L) pret.push([q, L.length > 1 ? b.slice(q.s - s, q.e - s) : b]); }, e => { if (!etat.erreurs++) { console.warn('Morceau de ville illisible, nouvel essai :', e.message); perimee().then(o => { if (o) etat.perimee = true; }); } L.forEach(q => { q.x = 0; q.apres = t + 2000; }); }).finally(() => actives--);
+  lit(m.f, s, V[j].e).then(b => { for (const q of L) pret.push([q, L.length > 1 ? b.slice(q.s - s, q.e - s) : b]); }, e => { if (!etat.erreurs++) { console.warn('Morceau de ville illisible, nouvel essai :', e.message); perimee().then(o => { if (o) etat.perimee = true; }); } L.forEach(q => { q.x = 0; q.apres = t + 2000; }); }).finally(() => { actives--; reveil?.(); });
 }
 /* à appeler à chaque image ; renvoie la distance du plus proche morceau installé (Infinity sinon) */
 let n = 0; export function suivre(p, R, tout, but = null) {
@@ -35,7 +35,8 @@ let n = 0; export function suivre(p, R, tout, but = null) {
 /* premier chargement : attend tout ce qui est utile autour de p ; onp reçoit les octets, `total` les annonce */
 export const range = () => { for (const f in F) { F[f].sort((a, b) => a.s - b.s); F[f].forEach((m, i) => m.rang = i); } };
 export const total = (p, R) => P.reduce((a, m) => a + (vise(m, p, R, REGLAGE.avance) ? m.e - m.s : 0), 0);
-export async function premier(p, R, onp) { let v = 0; for (;;) { suivre(p, R, true); onp?.(etat.octets - v); v = etat.octets; if (!P.some(m => m.voulu && m.x !== 2)) return; if (etat.erreurs > 40) throw Error('données de la ville illisibles'); await new Promise(r => setTimeout(r, 30)); } }
+let reveil = null; const reponse = () => new Promise(r => { const t = setTimeout(r, 30); reveil = () => { clearTimeout(t); reveil = null; r(); }; });      // dès qu'une requête aboutit, au plus tard dans 30 ms : la file de requêtes ne reste jamais vide
+export async function premier(p, R, onp) { let v = 0; for (;;) { suivre(p, R, true); onp?.(etat.octets - v); v = etat.octets; if (!P.some(m => m.voulu && m.x !== 2)) return; if (etat.erreurs > 40) throw Error('données de la ville illisibles'); await reponse(); } }
 /* le voisinage de p est-il en place ? (les morceaux définitivement illisibles ne comptent pas) */
 export const enPlace = (p, r) => !P.some(m => m.x !== 2 && m.apres !== Infinity && m.b.distanceToPoint(p) < Math.min(r, m.rayon(r)));
 /* contrôle : morceaux qui devraient être là, à moins de r de p, et n'y sont pas encore */

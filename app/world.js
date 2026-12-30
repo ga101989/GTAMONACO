@@ -1,11 +1,11 @@
 import { ouverture, dansPorche } from './parking_casino.js';
 import * as THREE from 'three';
 import { morceau, range, total, premier, VIDE } from './zones.js'; import { VOILE } from './brume.js';
-import { feuille, bande, LECTURE } from './moulures.js';
+import { bande, LECTURE } from './moulures.js';
 import { charge as chargeLumiere } from './lumiere.js';
 import { lg, lg3 } from './reserve.js';
 import { libere as free, positions, textures } from './quantifie.js';
-import { facadeArrays, surfaces, waterNormals, SignAtlas, FSTY, FVAR } from './textures.js';
+import { dessins, facadeArrays, surfaces, waterNormals, moulures, SignAtlas, FSTY, FVAR } from './textures.js';
 import { D } from './ville.js'; export { D };
 const json = u => fetch(D + u).then(r => { if (!r.ok) throw Error(u + ' : ' + r.status); return r.json(); });
 export const U = { night: { value: 0 }, mou: { value: 1 }, time: { value: 0 }, xray: { value: 0 }, tLo: { value: null }, tFar: { value: null }, tLamp: { value: null }, tMir: { value: null }, mMir: { value: new THREE.Matrix4() }, uMir: { value: 0 }, uRefl: { value: 0 }, soleil: { value: new THREE.Vector3(0, 1, 0) }, cSoleil: { value: new THREE.Color() }, cCiel: { value: new THREE.Color() }, vInv: { value: 1e-4 }, vCol: { value: new THREE.Color() } };
@@ -70,8 +70,8 @@ export async function load(renderer, prog, depart) {
   let got = 0, tot = 190e6; const p = n => prog((got += n) / tot);
   const [tj, rj, bj, cj, pj, meta, pb, lo, far, trI, trB, boats, signs, graph, hg, bm, oc, tr, ilots, terr, pla] = await Promise.all([json('terrain_l.json'), json('roads_l.json'), json('buildings_l.json'), json('balconies_l.json'), json('props.json'), json('bmeta.json'), bin('props.bin', p), tex('sol.png'), tex('sol_loin.png'), json('trees.json'), bin('trees.bin', p), json('boats.json'), json('signs.json'), json('graph.json'), bin('height1m.bin', p), bin('bmask.bin', p), bin('occ.bin', p), bin('trot.bin', p), json('ilots.json'), json('terrasses.json'), bin('plantes.bin', p).catch(() => new ArrayBuffer(0))]); rangeTerrasses(terr); W.plantes = new Float32Array(pla.buffer || pla);
   U.tLo.value = lo; U.tFar.value = far; W.meta = meta; W.signs = signs.filter(o => o.k !== 'LAMP' || !dansPorche(o.p[0],o.p[2])); W.graph = graph; W.hgt = new Uint16Array(hg); W.bm = new Uint8Array(bm); W.occ = new Uint16Array(oc); const lum = chargeLumiere(groundH); W.trot = new Uint8Array(tr); W.ilots = ilots.filter(i => i.pl);
-  const S = surfaces(aniso); for (const s of Object.values(S)) lisses.push(s.map, s.normalMap, s.roughnessMap); terrain(tj, S); buildings(bj); meshes('balcons', cj, null, S, 'balconies_l.bin'); meshes('voirie', rj, null, S, 'roads_l.bin'); meshes('divers', pj, pb, S); trees(trI, trB); boatsM(boats);
-  signsM(W.signs); impasses(extrasGraphe(graph)); massifs(); lampMap(); water(); await lum;
+  des = await dessins(); const S = surfaces(des.matieres, aniso); for (const s of Object.values(S)) lisses.push(s.map, s.normalMap, s.roughnessMap); terrain(tj, S); buildings(bj); meshes('balcons', cj, null, S, 'balconies_l.bin'); meshes('voirie', rj, null, S, 'roads_l.bin'); meshes('divers', pj, pb, S); trees(trI, trB); boatsM(boats);
+  signsM(W.signs); impasses(extrasGraphe(graph)); massifs(); lampMap(); water(); des = null; await lum;
   range(); tot = got + total(depart.p, depart.R); await premier(depart.p, depart.R, p);      // seulement ce qui se voit de l'accueil ; la suite arrive en roulant
 }
 /* impasses (nœuds à une seule arête) : barrière rayée rouge et blanche en travers. Les ronds-points, îlots et leurs panneaux viennent
@@ -190,9 +190,9 @@ const finesse = (u, k) => { for (let i = k; i < 4; i++) if (u.G[i]) return u.G[i
 export const reglage = { finesse: 1, arbres: 1 };      // réglage de qualité (qualite.js)
 export const detail = R => (.5 + .5 * Math.min(1, R / 1500)) * reglage.finesse;      // brouillard proche : la finesse s'arrête plus tôt, on ne la distingue plus
 /* trim sheet commune (moulures.js) : créée une fois, partagée par les façades, les bordures et les murets */
-let feuilles = null; const moul = () => { if (!feuilles) { const [a, b] = feuille(aniso); lisses.push(a, b); feuilles = { tMa: { value: a }, tMb: { value: b }, uMou: U.mou }; } return feuilles; };
+let des = null, feuilles = null; const moul = () => { if (!feuilles) { const [a, b] = moulures(des.moulures, aniso); lisses.push(a, b); feuilles = { tMa: { value: a }, tMb: { value: b }, uMou: U.mou }; } return feuilles; };
 function buildings(j) {
-  const g = layer('batiments'); const [ca, cb] = facadeArrays(aniso); lisses.push(ca, cb);
+  const g = layer('batiments'); const [ca, cb] = facadeArrays(des.facades, aniso); lisses.push(ca, cb);
   const m = patch(std({ side: THREE.DoubleSide }), {
     vhead: 'attribute vec4 aA;attribute vec3 aC;varying vec4 vA;varying vec3 vC;varying vec2 vF;', vbody: 'vA=aA;vC=aC;vF=uv;',
     head: `precision highp sampler2DArray;uniform sampler2DArray tFa,tFb;varying vec4 vA;varying vec3 vC;varying vec2 vF;uniform float uMou;vec4 fb;float lit,mo=0.;vec2 mdx,mdy;${LECTURE}
@@ -358,7 +358,7 @@ export const phase = (ph, t) => { const c = (t + ph * 16) % 32; return c < 13 ? 
 let lastP = -1; export function tickFeux(t) { const k = Math.floor(t * 2); if (k === lastP || !W.feuL) return; lastP = k; const on = [new THREE.Color(1, .06, .03), new THREE.Color(1, .55, .02), new THREE.Color(.05, 1, .35)], off = [new THREE.Color(.09, .01, .01), new THREE.Color(.09, .05, .01), new THREE.Color(.01, .07, .03)]; W.feux.forEach((s, i) => { const p = phase(s.ph, t); for (let j = 0; j < 3; j++) W.feuL.setColorAt(i * 3 + j, (p === j ? on : off)[j]); }); W.feuL.instanceColor.needsUpdate = true; }
 /* mer : reflet planaire dosé par le terme de Fresnel, absorption selon la profondeur, éclat du soleil */
 function water() {
-  const g = layer('mer'), m = new THREE.ShaderMaterial({ transparent: true, uniforms: { tN: { value: waterNormals() }, tMir: U.tMir, mMir: U.mMir, uRefl: U.uRefl, tLamp: U.tLamp, uTime: U.time, uNight: U.night, sd: U.soleil, sc: U.cSoleil, cc: U.cCiel, vInv: U.vInv, vCol: U.vCol },
+  const g = layer('mer'), m = new THREE.ShaderMaterial({ transparent: true, uniforms: { tN: { value: waterNormals(des.vagues) }, tMir: U.tMir, mMir: U.mMir, uRefl: U.uRefl, tLamp: U.tLamp, uTime: U.time, uNight: U.night, sd: U.soleil, sc: U.cSoleil, cc: U.cCiel, vInv: U.vInv, vCol: U.vCol },
     vertexShader: `varying vec3 vW;varying vec4 vM;uniform mat4 mMir;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vM=mMir*w;gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: `varying vec3 vW;varying vec4 vM;uniform sampler2D tN,tMir,tLamp;uniform float uRefl,uTime,uNight;uniform vec3 sd,sc,cc,vCol;uniform float vInv;${NOISE}${VOILE}
     void main(){vec2 p=vW.xz;float t=uTime,dC=length(cameraPosition-vW);vec3 V=(cameraPosition-vW)/dC;

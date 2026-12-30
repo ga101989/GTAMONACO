@@ -10,12 +10,14 @@ const CS = 20, H = new Map(), key = (i, j) => i * 10007 + j; let E, adj = [];
 export const lens = e => e.L;
 /* allure du trafic : multiplie la limitation de vitesse (plafonnée à 50) */
 export const allure = { k: 2 };
+/* un segment de voie, avec tout ce que voies() en lit, calculé une fois : bouts, tangentes, demi-largeur, trottoir, pente, abscisse */
+const segment = (e, k, a, b) => { const A = e.T[k - 1], B = e.T[k], dx = b[0] - a[0], dz = b[2] - a[2], l = lg(dx, dz) || 1e-3; return { e, debut: k === 1 && !!e.p0, fin: k === e.q.length - 1 && !!e.p1, x0: a[0], y0: a[1], z0: a[2], x1: b[0], z1: b[2], Ax: A[0], Az: A[1], Bx: B[0], Bz: B[1], dx, dz, l, h0: a[3], dh: b[3] - a[3], dy: b[1] - a[1], sl: (b[1] - a[1]) / Math.max(.3, l), t0: a[4] || 0, dt: (b[4] || 0) - (a[4] || 0), s0: e.S[k - 1], tx: dx / l, tz: dz / l }; };
 export function indexRoads() {
   E = W.graph; E.forEach((e, i) => {
     e.i = i; e.S = [0]; const n = e.q.length, pv = E[i - 1], nx = E[i + 1]; e.p0 = !(pv && pv.w === e.w && pv.b === e.a); e.p1 = !(nx && nx.w === e.w && nx.a === e.b); e.T = [];
     // tangente à chaque sommet, prise de part et d'autre (y compris dans le tronçon voisin de la même voie)
     for (let k = 0; k < n; k++) { const a = k ? e.q[k - 1] : e.p0 ? e.q[0] : pv.q.at(-2), b = k < n - 1 ? e.q[k + 1] : e.p1 ? e.q[n - 1] : nx.q[1], l = lg(b[0] - a[0], b[2] - a[2]) || 1; e.T.push([(b[0] - a[0]) / l, (b[2] - a[2]) / l]); }
-    for (let k = 1; k < n; k++) { const a = e.q[k - 1], b = e.q[k]; e.S.push(e.S[k - 1] + lg(b[0] - a[0], b[2] - a[2])); const r = Math.max(a[3], b[3]) + 3.2; for (let u = Math.floor((Math.min(a[0], b[0]) - r) / CS); u <= Math.floor((Math.max(a[0], b[0]) + r) / CS); u++) for (let v = Math.floor((Math.min(a[2], b[2]) - r) / CS); v <= Math.floor((Math.max(a[2], b[2]) + r) / CS); v++) { const K = key(u, v); (H.get(K) || H.set(K, []).get(K)).push([e, k]); } }
+    for (let k = 1; k < n; k++) { const a = e.q[k - 1], b = e.q[k]; e.S.push(e.S[k - 1] + lg(b[0] - a[0], b[2] - a[2])); const r = Math.max(a[3], b[3]) + 3.2, g = segment(e, k, a, b); for (let u = Math.floor((Math.min(a[0], b[0]) - r) / CS); u <= Math.floor((Math.max(a[0], b[0]) + r) / CS); u++) for (let v = Math.floor((Math.min(a[2], b[2]) - r) / CS); v <= Math.floor((Math.max(a[2], b[2]) + r) / CS); v++) { const K = key(u, v); (H.get(K) || H.set(K, []).get(K)).push(g); } }
     e.L = e.S.at(-1); (adj[e.a] ??= []).push([e, 1]); (adj[e.b] ??= []).push([e, -1]);
   }); ia.reseau(E, adj);
 }
@@ -26,10 +28,10 @@ const voie = () => ({ e: null, d: .1, h: .1, ov: .1, y: .1, s: .1, tx: .1, tz: .
 function voies(x, z, pad, R) {
   R.n = 0; const L = H.get(key(Math.floor(x / CS), Math.floor(z / CS))); if (!L) return R;
   for (let i = 0; i < L.length; i++) {
-    const e = L[i][0], k = L[i][1], a = e.q[k - 1], b = e.q[k], A = e.T[k - 1], B = e.T[k], p = (x - a[0]) * A[0] + (z - a[2]) * A[1], q = (x - b[0]) * B[0] + (z - b[2]) * B[1]; if (p < 0 && !(k === 1 && e.p0) || q > 0 && !(k === e.q.length - 1 && e.p1)) continue;
-    const t = p <= 0 ? 0 : q >= 0 ? 1 : p / (p - q), dx = b[0] - a[0], dz = b[2] - a[2], l = lg(dx, dz) || 1e-3, px = x - a[0] - dx * t, pz = z - a[2] - dz * t, d = lg(px, pz), h = a[3] + (b[3] - a[3]) * t; if (d > h + pad) continue;
-    const ov = p < 0 ? -p : q > 0 ? q : 0, sl = (b[1] - a[1]) / Math.max(.3, l), r = R.l[R.n] ??= voie(); R.n++;
-    r.e = e; r.d = d; r.h = h; r.ov = ov; r.y = a[1] + (b[1] - a[1]) * t + (p < 0 ? -sl : sl) * ov; r.s = e.S[k - 1] + l * t; r.tx = dx / l; r.tz = dz / l; r.tr = (a[4] || 0) + ((b[4] || 0) - (a[4] || 0)) * t; r.side = px * -dz + pz * dx; r.ax = x - px; r.az = z - pz;
+    const g = L[i], u = x - g.x0, w = z - g.z0, p = u * g.Ax + w * g.Az, q = (x - g.x1) * g.Bx + (z - g.z1) * g.Bz; if (p < 0 && !g.debut || q > 0 && !g.fin) continue;
+    const t = p <= 0 ? 0 : q >= 0 ? 1 : p / (p - q), dx = g.dx, dz = g.dz, px = u - dx * t, pz = w - dz * t, d = lg(px, pz), h = g.h0 + g.dh * t; if (d > h + pad) continue;
+    const ov = p < 0 ? -p : q > 0 ? q : 0, r = R.l[R.n] ??= voie(); R.n++;
+    r.e = g.e; r.d = d; r.h = h; r.ov = ov; r.y = g.y0 + g.dy * t + (p < 0 ? -g.sl : g.sl) * ov; r.s = g.s0 + g.l * t; r.tx = g.tx; r.tz = g.tz; r.tr = g.t0 + g.dt * t; r.side = px * -dz + pz * dx; r.ax = x - px; r.az = z - pz;
   } return R;
 }
 export const roadsAt = (x, z, pad = .3) => voies(x, z, pad, liste()).l;

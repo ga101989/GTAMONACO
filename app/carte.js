@@ -1,10 +1,10 @@
 /* Carte 2D : radar en bas à gauche (tourne avec le véhicule, incliné) et grande carte du menu Pause, avec itinéraire GPS.
    Emprises, côte et espaces verts : data/carte.json (pipeline/14_carte.py) ; rues : W.graph, donc les mêmes que sur la chaussée. */
-import W, { TX, D } from './world.js';
+import W, { TX, D } from './world.js'; import { itineraire, emballe } from './trajet.js';
 const C = { mer: '#1c4a63', terre: '#30343a', vert: '#35503c', sable: '#8d7f5f', sport: '#4a6a4c', eau: '#3d8fae', bati: '#4a5059', rue: '#a9afb5', axe: '#e4e6e4', auto: '#e0b25a', tunnel: '#7f8891', rail: '#6d6277', gps: '#ff4fc3', bord: '#15181b' };
 const T = 200, NI = 22, NJ = 24, PXM = 2.6, bin = (x, z) => (Math.floor((z + 2400) / T)) * NI + Math.floor((x - TX) / T), dedans = b => b >= 0 && b < NI * NJ;
 let P = null, B = [], RU = [], RB = [], adj = {}, tuiles = new Map(), lieux = [], rues = [];
-export const gps = { but: null, trajet: null, reste: 0, t: 0 };
+export const gps = { but: null, trajet: null, reste: 0, t: 0, attente: false, change: null };
 const trace = (p, L) => { for (const g of L) for (const a of g) { p.moveTo(a[0] / 10, a[1] / 10); for (let i = 2; i < a.length; i += 2) p.lineTo(a[i] / 10, a[i + 1] / 10); p.closePath(); } };
 export async function charger(noms) {
   const j = await (await fetch(D + 'carte.json')).json(); lieux = noms; P = {}; for (const k of ['terre', 'vert', 'sable', 'sport', 'eau']) trace(P[k] = new Path2D(), j[k]);
@@ -15,7 +15,7 @@ export async function charger(noms) {
     (adj[e.a] ??= []).push([e, 1]); (adj[e.b] ??= []).push([e, -1]); const p = new Path2D(), X = e.q.map(q => q[0]), Z = e.q.map(q => q[2]); e.q.forEach((q, i) => i ? p.lineTo(q[0], q[2]) : p.moveTo(q[0], q[2])); const r = { p, w: Math.max(3, 2 * e.q.reduce((s, q) => s + q[3], 0) / e.q.length), c: e.c, t: e.t }; RU.push(r); range(Math.min(...X) - 9, Math.min(...Z) - 9, Math.max(...X) + 9, Math.max(...Z) + 9, k => (RB[k] ??= []).push(r));
     if (e.n && e.L > (st.get(e.n)?.L || 25)) st.set(e.n, e);
   }
-  for (const [n, e] of st) { const i = Math.max(1, e.q.length >> 1), a = e.q[i - 1], b = e.q[i]; let h = Math.atan2(b[2] - a[2], b[0] - a[0]); if (Math.abs(h) > Math.PI / 2) h += Math.PI; rues.push({ n, x: (a[0] + b[0]) / 2, z: (a[2] + b[2]) / 2, h, c: e.c, L: e.L, t: e.t }); } rues.sort((a, b) => a.c - b.c || b.L - a.L);
+  for (const [n, e] of st) { const i = Math.max(1, e.q.length >> 1), a = e.q[i - 1], b = e.q[i]; let h = Math.atan2(b[2] - a[2], b[0] - a[0]); if (Math.abs(h) > Math.PI / 2) h += Math.PI; rues.push({ n, x: (a[0] + b[0]) / 2, z: (a[2] + b[2]) / 2, h, c: e.c, L: e.L, t: e.t }); } rues.sort((a, b) => a.c - b.c || b.L - a.L); embauche();
 }
 /* dessin en mètres ; k = pixels par mètre */
 function peindre(g, R, bati, k) {
@@ -59,22 +59,20 @@ export function ecran(g, w, h, p, dt, rue) {
   g.setTransform(1, 0, 0, 1, w / 2, cy); fleche(g, 24); g.setTransform(1, 0, 0, 1, 0, 0); g.textBaseline = 'middle'; g.fillStyle = 'rgba(12,14,17,.86)'; g.fillRect(0, h - 62, w, 62); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '600 40px -apple-system,"Helvetica Neue",Arial,sans-serif'; const d = gps.trajet ? gps.reste < 950 ? Math.round(gps.reste / 10) * 10 + ' m' : (gps.reste / 1000).toFixed(1).replace('.', ',') + ' km' : ''; g.fillText(rue || '', 22, h - 30, w - (d ? 215 : 44)); if (d) { g.fillStyle = C.gps; g.textAlign = 'right'; g.fillText(d, w - 22, h - 30); }
 }
 /* ---------- itinéraire ---------- */
-function proche(x, z, y) { let b = null; for (const e of W.graph) for (let i = 1; i < e.q.length; i++) { const p = e.q[i - 1], q = e.q[i], dx = q[0] - p[0], dz = q[2] - p[2], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[2]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(p[0] + dx * t - x, p[2] + dz * t - z) + (y === undefined ? e.t ? 15 : 0 : Math.abs(p[1] + (q[1] - p[1]) * t - y) * 4) + (e.c > 8 ? 60 : 0); if (!b || d < b.d) b = { d, e, i, x: p[0] + dx * t, z: p[2] + dz * t }; } return b; }
-const cout = e => e.L / Math.max(4, Math.min(70, e.v || 30)) * (e.c === 8 ? 2.5 : e.c > 8 ? 9 : 1);
-export function calcule(x, z, y) {
-  if (!gps.but) return; const A = proche(x, z, y), Z = proche(gps.but.x, gps.but.z), D = new Map(), F = [], ajoute = (n, d, p) => { if (d < (D.get(n)?.d ?? 1e9)) { D.set(n, { d, p }); F.push([d, n]); let i = F.length - 1; while (i) { const j = (i - 1) >> 1; if (F[j][0] <= F[i][0]) break; [F[i], F[j]] = [F[j], F[i]]; i = j; } } };
-  const haut = () => { const t = F[0], l = F.pop(); if (F.length) { F[0] = l; let i = 0; for (;;) { let m = i; for (const j of [2 * i + 1, 2 * i + 2]) if (j < F.length && F[j][0] < F[m][0]) m = j; if (m === i) break; [F[i], F[m]] = [F[m], F[i]]; i = m; } } return t; };
-  const bout = (b, s) => s > 0 ? [[b.x, b.z], ...b.e.q.slice(b.i).map(q => [q[0], q[2]])] : [[b.x, b.z], ...b.e.q.slice(0, b.i).reverse().map(q => [q[0], q[2]])], lg = q => { let s = 0; for (let i = 1; i < q.length; i++) s += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); return s; };
-  if (A.e === Z.e && (!A.e.o || Z.i > A.i || Z.i === A.i && Math.hypot(Z.x - A.e.q[A.i - 1][0], Z.z - A.e.q[A.i - 1][2]) >= Math.hypot(A.x - A.e.q[A.i - 1][0], A.z - A.e.q[A.i - 1][2]))) { const i = A.i, j = Z.i, m = j >= i ? A.e.q.slice(i, j) : A.e.q.slice(j, i).reverse(); gps.trajet = [[A.x, A.z], ...m.map(q => [q[0], q[2]]), [Z.x, Z.z]]; gps.reste = lg(gps.trajet); return; }
-  const v = e => cout(e) / (e.L || 1); ajoute(A.e.b, lg(bout(A, 1)) * v(A.e), [A, 1]); if (!A.e.o) ajoute(A.e.a, lg(bout(A, -1)) * v(A.e), [A, -1]); const fin = [[Z.e.a, lg(bout(Z, -1)) * v(Z.e), -1]]; if (!Z.e.o) fin.push([Z.e.b, lg(bout(Z, 1)) * v(Z.e), 1]); const vu = new Set();
-  while (F.length) { const [d, n] = haut(); if (vu.has(n)) continue; vu.add(n); if (fin.every(f => vu.has(f[0]))) break; for (const [e, s] of adj[n] || []) if (!(e.o && s < 0)) ajoute(s > 0 ? e.b : e.a, d + cout(e), [e, s, n]); }
-  let f = null; for (const q of fin) if (D.has(q[0]) && (!f || D.get(q[0]).d + q[1] < f.d)) f = { d: D.get(q[0]).d + q[1], n: q[0], s: q[2] }; if (!f) { gps.trajet = null; gps.reste = 0; return; }
-  const O = [bout(Z, f.s).reverse()]; let n = f.n; for (;;) { const p = D.get(n).p; if (p.length === 2) { O.push(bout(p[0], p[1])); break; } const q = p[0].q.map(a => [a[0], a[2]]); O.push(p[1] > 0 ? q : q.reverse()); n = p[2]; } gps.trajet = O.reverse().flat(); gps.reste = lg(gps.trajet);
+/* le calcul se fait dans un Worker : l'image n'attend jamais. `attente` : réponse à venir ; seule la dernière demande compte. Sans Worker, tout se fait ici */
+let ouvrier = null, no = 0, der = null; const prets = [];
+const recoit = r => { gps.attente = false; gps.trajet = r?.trajet ?? null; gps.reste = r?.reste ?? 0; prets.splice(0).forEach(f => f()); gps.change?.(); };
+function embauche() {
+  const seul = () => { ouvrier?.terminate(); ouvrier = null; if (gps.attente && der && gps.but) recoit(itineraire(W.graph, adj, ...der, gps.but)); }; try { const T = emballe(W.graph); ouvrier = new Worker(new URL('./trajet.worker.js', import.meta.url), { type: 'module' }); ouvrier.onerror = e => { e.preventDefault(); seul(); }; ouvrier.postMessage(T, [T.buffer]); } catch { return seul(); }
+  ouvrier.onmessage = ({ data: { id, T, reste } }) => { if (id !== no || !gps.but) return; if (!T) return recoit(null); const trajet = []; for (let i = 0; i < T.length; i += 2) trajet.push([T[i], T[i + 1]]); recoit({ trajet, reste }); };
 }
-export function viser(x, z, d) { gps.but = x === null ? null : { x, z }; gps.trajet = null; if (gps.but) calcule(d.x, d.z, d.y); }
+export function calcule(x, z, y) { if (!gps.but) return; if (!ouvrier) return recoit(itineraire(W.graph, adj, x, z, y, gps.but)); der = [x, z, y]; gps.attente = true; ouvrier.postMessage({ id: ++no, x, z, y, but: gps.but }); }
+/* attend la réponse en cours, s'il y en a une */
+export const pret = () => gps.attente ? new Promise(r => prets.push(r)) : Promise.resolve();
+export function viser(x, z, d) { gps.but = x === null ? null : { x, z }; gps.trajet = null; gps.attente = false; no++; prets.splice(0).forEach(f => f()); if (gps.but) calcule(d.x, d.z, d.y); }
 /* suit la progression : raccourcit le tracé derrière le véhicule, recalcule s'il s'en écarte, efface à l'arrivée */
 export function suivre(p, t) {
-  if (!gps.but || t - gps.t < .25) return; gps.t = t; if (Math.hypot(p.x - gps.but.x, p.z - gps.but.z) < 22 || gps.trajet && gps.reste < 16) return viser(null); const q = gps.trajet; if (!q) { if (t - (gps.r || 0) > 15) { gps.r = t; calcule(p.x, p.z, p.y); } return; }
+  if (!gps.but || gps.attente || t - gps.t < .25) return; gps.t = t; if (Math.hypot(p.x - gps.but.x, p.z - gps.but.z) < 22 || gps.trajet && gps.reste < 16) return viser(null); const q = gps.trajet; if (!q) { if (t - (gps.r || 0) > 15) { gps.r = t; calcule(p.x, p.z, p.y); } return; }
   let b = null; for (let i = 1; i < Math.min(q.length, 60); i++) { const dx = q[i][0] - q[i - 1][0], dz = q[i][1] - q[i - 1][1], u = Math.max(0, Math.min(1, ((p.x - q[i - 1][0]) * dx + (p.z - q[i - 1][1]) * dz) / (dx * dx + dz * dz || 1))), x = q[i - 1][0] + dx * u, z = q[i - 1][1] + dz * u, d = Math.hypot(x - p.x, z - p.z); if (!b || d < b.d - .01) b = { d, i, x, z }; }
   if (!b || b.d > 24) { if (t - (gps.r || 0) > 1.2) { gps.r = t; calcule(p.x, p.z, p.y); } return; } gps.trajet = [[b.x, b.z], ...q.slice(b.i)]; gps.reste = 0; for (let i = 1; i < gps.trajet.length; i++) gps.reste += Math.hypot(gps.trajet[i][0] - gps.trajet[i - 1][0], gps.trajet[i][1] - gps.trajet[i - 1][1]);
 }
@@ -97,5 +95,5 @@ export function grande(cv, moi, change) {
   cv.addEventListener('pointermove', e => { const a = pts.get(e.pointerId); if (!a) return; const n = [e.clientX, e.clientY]; if (pts.size === 2) { const o = [...pts].find(p => p[0] !== e.pointerId)[1]; zoom(Math.hypot(n[0] - o[0], n[1] - o[1]) / Math.max(1, Math.hypot(a[0] - o[0], a[1] - o[1])), (n[0] + o[0]) / 2, (n[1] + o[1]) / 2); } if (Math.hypot(n[0] - d0.x, n[1] - d0.y) > 5) d0.bouge = true; if (d0.bouge) { V.x -= (n[0] - a[0]) / V.k / pts.size; V.z -= (n[1] - a[1]) / V.k / pts.size; borne(); } pts.set(e.pointerId, n); });
   const fin = e => { if (pts.delete(e.pointerId) && e.type === 'pointerup' && !d0.bouge && e.button === 0) vise(...monde(e.clientX, e.clientY)); }; cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
   cv.addEventListener('keydown', e => { const p = 90 / V.k, a = { ArrowLeft: [-p, 0], ArrowRight: [p, 0], ArrowUp: [0, -p], ArrowDown: [0, p] }[e.key]; if (a) { V.x += a[0]; V.z += a[1]; borne(); } else if (e.key === '+' || e.key === '=') zoom(1.3); else if (e.key === '-') zoom(1 / 1.3); else if (e.key === 'Enter') vise(V.x, V.z); else return; e.preventDefault(); }); new ResizeObserver(demande).observe(cv);
-  return { V, demande, zoom, centre: k => { const m = moi(); V.x = m.x; V.z = m.z; if (k) V.k = k; borne(); } };
+  gps.change = () => { demande(); change(); }; return { V, demande, zoom, centre: k => { const m = moi(); V.x = m.x; V.z = m.z; if (k) V.k = k; borne(); } };
 }

@@ -150,6 +150,8 @@ Qualité graphique (`app/qualite.js`, menu Pause, onglet Graphismes) : quatre ni
 
 L'étalonnage des couleurs est la dernière étape de l'image (`app/rendu.js`, `etal`) : contraste doux, ombres un peu bleutées, lumières chaudes. La teinte suit l'heure : plus dorée au soleil bas, plus bleue la nuit.
 
+Calculs en arrière-plan (Web Workers) : les dessins des façades, revêtements, vagues et moulures (`app/dessins.js`) sont calculés pendant le téléchargement de la ville, et l'itinéraire GPS (`app/trajet.js`) pendant la conduite. Ces deux modules n'importent pas three.js : un Worker ne connaît pas l'import map. Sans Worker, les mêmes fonctions tournent dans la page. Le trafic et l'installation des morceaux de ville restent dans la page : mesurés, ils coûtent moins que ce qu'un Worker imposerait (une image de retard sur les chocs, et une copie des hauteurs du sol).
+
 Bateaux : seuls ceux de moins de 10 m sont dessinés (`LONG_MAX` dans `app/world.js`).
 
 Ville par zones (`app/zones.js`) : sol, routes, immeubles et balcons sont découpés en 2 264 morceaux de 200 à 400 m. Un morceau est lu (extrait du fichier `.bin`, requête Range, que `serve.mjs` accepte) 200 m avant d'entrer dans le brouillard et rendu 500 m après en être sorti (`REGLAGE.avance`, `REGLAGE.garde`). En voiture, 55 à 95 Mo sont en mémoire sur les 304 de la ville. Le plan, les hauteurs du sol, les arbres et les panneaux restent chargés en entier : la conduite et le trafic en ont besoin partout. `M.zones.etat` dans la console donne les octets présents, lus et rendus.

@@ -1,0 +1,20 @@
+/* Itinéraire GPS : calcul seul, sans affichage ni import, pour tourner dans un Worker (trajet.worker.js) ou, à défaut, dans la page. */
+/* le réseau en un seul tableau de nombres, cédé au Worker : a, b, sens unique, classe, tunnel, vitesse, longueur, nombre de points, puis les points */
+export function emballe(E) {
+  let n = 0; for (const e of E) n += 8 + e.q.length * 3; const T = new Float64Array(n); let i = 0; for (const e of E) { T[i++] = e.a; T[i++] = e.b; T[i++] = e.o ? 1 : 0; T[i++] = e.c; T[i++] = e.t ? 1 : 0; T[i++] = e.v || 0; T[i++] = e.L; T[i++] = e.q.length; for (const q of e.q) { T[i++] = q[0]; T[i++] = q[1]; T[i++] = q[2]; } } return T;
+}
+export function deballe(T) { const E = []; for (let i = 0; i < T.length;) { const e = { a: T[i], b: T[i + 1], o: T[i + 2], c: T[i + 3], t: T[i + 4], v: T[i + 5], L: T[i + 6], q: [] }, n = T[i + 7]; i += 8; for (let k = 0; k < n; k++, i += 3) e.q.push([T[i], T[i + 1], T[i + 2]]); E.push(e); } return E; }
+export const voisins = E => { const adj = {}; for (const e of E) { (adj[e.a] ??= []).push([e, 1]); (adj[e.b] ??= []).push([e, -1]); } return adj; };
+function proche(E, x, z, y) { let b = null; for (const e of E) for (let i = 1; i < e.q.length; i++) { const p = e.q[i - 1], q = e.q[i], dx = q[0] - p[0], dz = q[2] - p[2], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[2]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(p[0] + dx * t - x, p[2] + dz * t - z) + (y === undefined ? e.t ? 15 : 0 : Math.abs(p[1] + (q[1] - p[1]) * t - y) * 4) + (e.c > 8 ? 60 : 0); if (!b || d < b.d) b = { d, e, i, x: p[0] + dx * t, z: p[2] + dz * t }; } return b; }
+const cout = e => e.L / Math.max(4, Math.min(70, e.v || 30)) * (e.c === 8 ? 2.5 : e.c > 8 ? 9 : 1);
+/* du point (x, z, y) au point `but` : { trajet : [[x, z], …], reste : longueur en m }, ou null si aucune route n'y mène */
+export function itineraire(E, adj, x, z, y, but) {
+  const A = proche(E, x, z, y), Z = proche(E, but.x, but.z), D = new Map(), F = [], ajoute = (n, d, p) => { if (d < (D.get(n)?.d ?? 1e9)) { D.set(n, { d, p }); F.push([d, n]); let i = F.length - 1; while (i) { const j = (i - 1) >> 1; if (F[j][0] <= F[i][0]) break; [F[i], F[j]] = [F[j], F[i]]; i = j; } } };
+  const haut = () => { const t = F[0], l = F.pop(); if (F.length) { F[0] = l; let i = 0; for (;;) { let m = i; for (const j of [2 * i + 1, 2 * i + 2]) if (j < F.length && F[j][0] < F[m][0]) m = j; if (m === i) break; [F[i], F[m]] = [F[m], F[i]]; i = m; } } return t; };
+  const bout = (b, s) => s > 0 ? [[b.x, b.z], ...b.e.q.slice(b.i).map(q => [q[0], q[2]])] : [[b.x, b.z], ...b.e.q.slice(0, b.i).reverse().map(q => [q[0], q[2]])], lg = q => { let s = 0; for (let i = 1; i < q.length; i++) s += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); return s; };
+  if (A.e === Z.e && (!A.e.o || Z.i > A.i || Z.i === A.i && Math.hypot(Z.x - A.e.q[A.i - 1][0], Z.z - A.e.q[A.i - 1][2]) >= Math.hypot(A.x - A.e.q[A.i - 1][0], A.z - A.e.q[A.i - 1][2]))) { const i = A.i, j = Z.i, m = j >= i ? A.e.q.slice(i, j) : A.e.q.slice(j, i).reverse(); const trajet = [[A.x, A.z], ...m.map(q => [q[0], q[2]]), [Z.x, Z.z]]; return { trajet, reste: lg(trajet) }; }
+  const v = e => cout(e) / (e.L || 1); ajoute(A.e.b, lg(bout(A, 1)) * v(A.e), [A, 1]); if (!A.e.o) ajoute(A.e.a, lg(bout(A, -1)) * v(A.e), [A, -1]); const fin = [[Z.e.a, lg(bout(Z, -1)) * v(Z.e), -1]]; if (!Z.e.o) fin.push([Z.e.b, lg(bout(Z, 1)) * v(Z.e), 1]); const vu = new Set();
+  while (F.length) { const [d, n] = haut(); if (vu.has(n)) continue; vu.add(n); if (fin.every(f => vu.has(f[0]))) break; for (const [e, s] of adj[n] || []) if (!(e.o && s < 0)) ajoute(s > 0 ? e.b : e.a, d + cout(e), [e, s, n]); }
+  let f = null; for (const q of fin) if (D.has(q[0]) && (!f || D.get(q[0]).d + q[1] < f.d)) f = { d: D.get(q[0]).d + q[1], n: q[0], s: q[2] }; if (!f) return null;
+  const O = [bout(Z, f.s).reverse()]; let n = f.n; for (;;) { const p = D.get(n).p; if (p.length === 2) { O.push(bout(p[0], p[1])); break; } const q = p[0].q.map(a => [a[0], a[2]]); O.push(p[1] > 0 ? q : q.reverse()); n = p[2]; } const trajet = O.reverse().flat(); return { trajet, reste: lg(trajet) };
+}

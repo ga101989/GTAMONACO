@@ -1,7 +1,6 @@
 /* Trim sheet : une seule feuille de 1024 × 1024 où chaque bande horizontale est un profil d'architecture, répété tous les 4 m en longueur.
    Façades, bordures de trottoir et murets lisent tous cette feuille ; tout est calculé ici à partir d'un relief en mètres, sans photo.
    Deux textures : couleur (rgb) et part de la teinte du mur (a) ; pente du relief (rg), rugosité (b), creux sombres (a). */
-import * as THREE from 'three';
 const T = 1024, LONG = 4, PX = T / LONG, GARDE = 14;
 const lisse = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, entre = (a, b, x, e = .004) => lisse(a - e, a + e, x) * (1 - lisse(b - e, b + e, x)), mod = (x, p) => ((x % p) + p) % p;
 const ha = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -34,7 +33,7 @@ const BANDES = {
 { let v = 0; for (const b of Object.values(BANDES)) { b.v = v + GARDE; v += b.n + 2 * GARDE; } if (v > T) throw Error('trim sheet : ' + v + ' lignes'); }
 const GL = {}; for (const [k, b] of Object.entries(BANDES)) GL[k] = `vec3(${(b.v / T).toFixed(6)},${(b.n / T).toFixed(6)},${b.h.toFixed(3)})`;      // début, étendue dans la feuille, hauteur réelle
 export const bande = k => GL[k];
-export function feuille(aniso) {
+export function feuille() {
   const A = new Uint8Array(T * T * 4), B = new Uint8Array(T * T * 4), Z = new Float32Array(T), av = new Float32Array(T);
   for (const b of Object.values(BANDES)) {
     const n = b.n, H = new Float32Array(T * n), K = new Array(T * n), py = b.h / n, px = LONG / T; for (let j = 0; j < n; j++) for (let i = 0; i < T; i++) { const q = b.f((i + .5) * px, (j + .5) * py); H[j * T + i] = q[0]; K[j * T + i] = q; }
@@ -46,7 +45,7 @@ export function feuille(aniso) {
       const q = K[c * T + i], o = ((b.v + j) * T + i) * 4, gx = (at(i + 1, c) - at(i - 1, c)) / (2 * px) * .7, gy = (at(i, c + 1) - at(i, c - 1)) / (2 * py) * .7, k = 1 / Math.hypot(gx, gy, 1), oc = Math.max(.45, 1 - Math.max(0, N[c * T + i] - H[c * T + i]) * 14);
       for (let e = 0; e < 3; e++) A[o + e] = Math.max(0, Math.min(255, q[1][e])); A[o + 3] = q[2] * 255; B[o] = (.5 - gx * k * .5) * 255; B[o + 1] = (.5 - gy * k * .5) * 255; B[o + 2] = q[3] * 255; B[o + 3] = oc * 255; } }
   }
-  return [A, B].map(d => { const t = new THREE.DataTexture(d, T, T); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t; });
+  return { T, A, B };
 }
 /* lecture : m = (longueur, hauteur depuis le bas de la bande) en mètres, dx et dy ses variations d'un pixel à l'autre. Au loin, la
    finesse est bornée pour que deux bandes voisines ne se mélangent jamais (marges de 14 lignes). */

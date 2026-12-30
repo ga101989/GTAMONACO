@@ -10,6 +10,7 @@ export const reglage = { on: true, marge: 5, duree: 2.6, recul: 10.5, accidents:
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, $ = s => document.querySelector(s), borne = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---------- pose : sur le trottoir, hors de toute chaussée, à l'écart des murs, des arbres et des poteaux ---------- */
 function place(nom, X, Z, gene) {
+  gene = gene.filter(g => Math.abs(g[0] - X) < 110 && Math.abs(g[1] - Z) < 110);      // un emplacement est à moins de 70 m du lieu, plus la largeur de la rue
   let b = null; for (const e of W.graph) {
     if (e.t || e.n !== nom) continue; for (let i = 1; i < e.q.length; i++) {
       const p = e.q[i - 1], q = e.q[i], D = Math.hypot(q[0] - X, q[2] - Z); if (D > 70) continue; const l = Math.hypot(q[0] - p[0], q[2] - p[2]) || 1, dx = (q[0] - p[0]) / l, dz = (q[2] - p[2]) / l;

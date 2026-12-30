@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import W, { U, arbresOmbre } from './world.js';
 import { liste } from './visible.js';
-import { cadre, entier } from './champ.js';
+import { cadre, entier, secondaire } from './champ.js';
 /* Chaîne de rendu : reflet planaire de la mer -> scène HDR + profondeur -> occlusion ambiante et brume volumétrique (demi-résolution)
    -> flou qui respecte les arêtes -> composition, tonalité, couleur d'écran, étalonnage. */
 const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const POS = `uniform sampler2D tD;uniform mat4 iP;uniform float rev;vec3 vp(vec2 u){float d=texture2D(tD,u).r;vec4 q=iP*vec4(u*2.-1.,rev>.5?d:d*2.-1.,1.);return q.xyz/q.w;}bool ciel(vec2 u){float d=texture2D(tD,u).r;return rev>.5?d<=0.:d>=1.;}`;
 const BRUIT = `float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(0,1);return mix(mix(mix(h31(i),h31(i+e.yxx),f.x),mix(h31(i+e.xyx),h31(i+e.yyx),f.x),f.y),mix(mix(h31(i+e.xxy),h31(i+e.yxy),f.x),mix(h31(i+e.xyy),h31(i+1.),f.x),f.y),f.z);}`;
+/* reflet de la mer : couches écartées, seules matières gardées sur la voirie, et tableaux réutilisés d'un reflet à l'autre */
+const SANS = ['mer', 'herbe', 'balcons', 'signalisation', 'divers', 'place'], BORDS = new Set(['stone', 'concrete', 'parapet']), oeil = new THREE.Vector3(), cache = [], montre = [], geos = [], ote = o => { if (o?.visible) { o.visible = false; cache.push(o); } };
 export class Rendu {
   constructor(R, scene, cam, sun) {
     Object.assign(this, { R, scene, cam, sun, on: true, refl: true, flou: true, lissage: null, pasMir: 4, kMir: .8, kEff: .5, lEff: 900, portee: 130, rho: .0012, amb: new THREE.Color(), sol: new THREE.Color(), under: 0 });
@@ -49,16 +51,16 @@ export class Rendu {
   pass(m, t) { this.q.material = m; this.R.setRenderTarget(t); this.R.render(this.qs, this.qc); }
   /* caméra symétrique par rapport au niveau de la mer ; ce qui est sous l'eau est écarté par uMir dans les matières */
   miroir() {
-    const { R, cam, vc } = this, y0 = .18, p = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld), e = cam.matrixWorld.elements, dir = new THREE.Vector3(-e[8], -e[9], -e[10]), up = new THREE.Vector3(e[4], e[5], e[6]);
-    vc.position.set(p.x, 2 * y0 - p.y, p.z); vc.up.set(up.x, -up.y, up.z); vc.near = cam.near; vc.far = cam.far; vc.fov = cam.fov; vc.aspect = cam.aspect; vc.updateProjectionMatrix(); vc.lookAt(p.x + dir.x, 2 * y0 - p.y - dir.y, p.z + dir.z); vc.updateMatrixWorld();
-    const loin = p.y > 220, hid = ['mer', 'herbe', 'balcons', 'signalisation', 'divers', 'place', ...(loin ? ['arbres'] : [])].map(n => W.layers[n]).filter(l => l?.visible); hid.forEach(l => l.visible = false); const cut = W.layers.voirie.children.filter(m => m.visible && !['stone', 'concrete', 'parapet'].includes(m.userData.m)); cut.forEach(m => m.visible = false); const lots = W.lots.flat().filter(m => m.visible), masq = []; lots.forEach(m => m.visible = false); for (const T of W.treeT) for (const m of T.m) if (m.userData.masque && !m.userData.cache) { m.visible = true; masq.push(m); } W.ter.forEach(t => t.mesh.material = W.terC);
-    const te = W.ter.map(t => t.mesh.geometry); W.ter.forEach(t => t.mesh.geometry = t.G[3] || t.mesh.geometry); const lointain = W.farMeshes.filter(m => loin && m.visible); lointain.forEach(m => m.visible = false);
-    U.uMir.value = 1; R.setRenderTarget(this.M); R.clear(); R.render(this.scene, vc); U.uMir.value = 0; hid.forEach(l => l.visible = true); cut.forEach(m => m.visible = true); lots.forEach(m => m.visible = true); masq.forEach(m => m.visible = false); W.ter.forEach(t => t.mesh.material = W.terM); W.ter.forEach((t, i) => t.mesh.geometry = te[i]); lointain.forEach(m => m.visible = true);
+    const { R, cam, vc } = this, y0 = .18, p = oeil.setFromMatrixPosition(cam.matrixWorld), e = cam.matrixWorld.elements;
+    vc.position.set(p.x, 2 * y0 - p.y, p.z); vc.up.set(e[4], -e[5], e[6]); vc.near = cam.near; vc.far = cam.far; vc.fov = cam.fov; vc.aspect = cam.aspect; vc.updateProjectionMatrix(); vc.lookAt(p.x - e[8], 2 * y0 - p.y + e[9], p.z - e[10]); vc.updateMatrixWorld();
+    const loin = p.y > 220; cache.length = montre.length = geos.length = 0; for (const n of SANS) ote(W.layers[n]); if (loin) ote(W.layers.arbres); for (const m of W.layers.voirie.children) if (!BORDS.has(m.userData.m)) ote(m); for (const l of W.lots) for (const m of l) ote(m);
+    for (const T of W.treeT) for (const m of T.m) if (m.userData.masque && !m.userData.cache) { m.visible = true; montre.push(m); } for (const t of W.ter) { const m = t.mesh; geos.push(m.geometry); m.material = W.terC; m.geometry = t.G[3] || m.geometry; } if (loin) for (const m of W.farMeshes) ote(m);
+    U.uMir.value = 1; secondaire(R, this.scene, vc, this.M, { prete: true }); U.uMir.value = 0; for (const o of cache) o.visible = true; for (const m of montre) m.visible = false; W.ter.forEach((t, i) => { t.mesh.material = W.terM; t.mesh.geometry = geos[i]; });
     U.mMir.value.multiplyMatrices(vc.projectionMatrix, vc.matrixWorldInverse); this.mir = 1;
   }
   render(mer) {
     const { R, cam, sun, D } = this; this.n++; cam.updateMatrixWorld(); U.uRefl.value = this.refl && this.mir ? 1 : 0;
-    this.garage?.prepareImage(); R.setRenderTarget(this.A); R.clear(); if (!this.garage?.seul) cadre(cam, () => R.render(this.scene, cam)); this.garage?.peint(); if (this.refl && mer && W.layers.mer.visible && (this.n % this.pasMir === 0 || !this.mir)) this.miroir(); D.iP.value.copy(cam.projectionMatrixInverse); D.rev.value = R.capabilities.reversedDepthBuffer ? 1 : 0;
+    this.garage?.prepareImage(); R.setRenderTarget(this.A); if (this.garage?.seul) R.clear(); else cadre(cam, () => R.render(this.scene, cam)); this.garage?.peint(); if (this.refl && mer && W.layers.mer.visible && (this.n % this.pasMir === 0 || !this.mir)) this.miroir(); D.iP.value.copy(cam.projectionMatrixInverse); D.rev.value = R.capabilities.reversedDepthBuffer ? 1 : 0;
     const sm = sun.shadow.map; this.mC.uniforms.fx.value = this.on && sm ? 1 : 0;
     if (this.on && sm) { const u = this.mF.uniforms; u.tS.value = sm.depthTexture || sm.texture; u.sM.value.copy(sun.shadow.matrix); u.iV.value.copy(cam.matrixWorld); u.P.value.copy(cam.projectionMatrix); u.eye.value.setFromMatrixPosition(cam.matrixWorld); u.sd.value.copy(sun.position).sub(sun.target.position).normalize(); u.portee.value = this.portee; u.rho.value = this.rho; u.ray.value = this.ray; this.pass(this.mF, this.B); const b = this.mB.uniforms, x = 1 / this.B.width, y = 1 / this.B.height; b.tA.value = this.B.texture; b.d.value.set(x, 0); this.pass(this.mB, this.C); b.tA.value = this.C.texture; b.d.value.set(0, y); this.pass(this.mB, this.B); }
     this.pass(this.mC, null);

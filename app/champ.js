@@ -1,7 +1,7 @@
 /* Champ de la caméra (frustum culling) : pendant le dessin de l'image principale, rien de ce qui est hors champ n'est envoyé à la carte
    graphique. Le décor est jugé sur sa boîte exacte, à chaque image, sans marge à prévoir puisque la caméra ne bouge plus. Les lots
    mobiles (trafic) sont rangés « visibles d'abord » : `userData.vus` dit combien en dessiner. Les ombres, les rétroviseurs et les reflets
-   regardent ailleurs : pour eux, tout est remis en place. */
+   regardent ailleurs : pour eux, tout est remis en place, puis trié selon leur propre caméra (voir `secondaire`). */
 import * as THREE from 'three';
 import { liste, masque } from './visible.js';
 const F = new THREE.Frustum(), M = new THREE.Matrix4(), S = new THREE.Sphere(), hors = [], lots = [];
@@ -44,6 +44,32 @@ export function cadre(cam, dessine) {
   }
   for (let i = nb; i < boites.children.length; i++) boites.children[i].visible = false; occlusion.caches = caches; occlusion.tests = nb; champ.morceaux = hors.length;
   boites.visible = nb > 0; reduit(true); actif = true; try { dessine(); } finally { actif = false; boites.visible = false; reduit(false); for (const m of hors) m.visible = true; }
+}
+/* Caméras secondaires (rétroviseurs, reflet de la mer, caméra de recul, sphère du Casino) : même tri par boîte exacte, pour leur propre champ.
+   three.js ne juge que sur une sphère, bien plus large, et envoie toujours les lots de trafic en entier. `prete` : l'image principale vient
+   d'être dessinée, rien n'a bougé depuis, les places dans la scène ne sont pas recalculées. L'effacement est fait par R.render (autoClear).
+   Les ombres ne se calculent jamais ici : la demande en cours attend l'image principale. */
+export const conduite = { me: null };      // voiture du joueur, à écarter elle aussi quand elle est hors champ
+const F2 = new THREE.Frustum(), otes = [], coupes = [];
+const dedans = (E, i, r) => { S.center.set(E[i], E[i + 1], E[i + 2]); S.radius = r; return F2.intersectsSphere(S); };
+/* rayon autour du point de pose, quelle que soit l'orientation du véhicule */
+const rayon = g => { if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.center.length() + g.boundingSphere.radius + .3; };
+/* nombre de véhicules à dessiner dans ce lot : jusqu'au dernier qui est dans le champ */
+function utiles(o) { const A = o.instanceMatrix.array, r = rayon(o.geometry); let i = o.count; while (i > 0 && !dedans(A, i * 16 - 4, r)) i--; return i; }
+export function secondaire(R, scene, cam, cible, { face = 0, prete = false } = {}) {
+  const ombre = R.shadowMap.needsUpdate, auto = scene.matrixWorldAutoUpdate; let n = 0, nc = 0;
+  try {
+    if (champ.on) {
+      if (!cam.parent) cam.updateMatrixWorld(); F2.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
+      const L = liste(); for (let i = 0; i < L.length; i++) { const m = L[i]; if (m.visible && !F2.intersectsBox(m.userData.b)) { m.visible = false; otes[n++] = m; } }
+      for (const o of lots) { if (!o.visible) continue; const k = o.ombre ? 0 : utiles(o); if (!k) { o.visible = false; otes[n++] = o; } else if (k < o.count) { o.userData.entier = o.count; o.count = k; coupes[nc++] = o; } }
+      const me = conduite.me; if (me?.visible && !dedans(me.matrixWorld.elements, 12, 5)) { me.visible = false; otes[n++] = me; }
+    }
+    R.shadowMap.needsUpdate = false; if (prete) scene.matrixWorldAutoUpdate = false; R.setRenderTarget(cible, face); R.render(scene, cam);
+  } finally {
+    for (let i = 0; i < n; i++) otes[i].visible = true; for (let i = 0; i < nc; i++) coupes[i].count = coupes[i].userData.entier; otes.length = coupes.length = 0;
+    scene.matrixWorldAutoUpdate = auto; R.shadowMap.needsUpdate = ombre;
+  }
 }
 /* passe d'ombre, appelée au milieu de `cadre` : une voiture hors champ peut projeter une ombre dans l'image */
 export function entier(dessine) { if (!actif) return dessine(); reduit(false); try { dessine(); } finally { reduit(true); } }

@@ -1,4 +1,4 @@
-import { obstacle } from './parking_casino.js';
+import { obstacle } from './parking_casino.js'; import { secondaire } from './champ.js';
 /* Caméra arrière sur les écrans intégrés. La caméra reste affichée une seconde après la sortie de marche arrière. */
 import * as THREE from 'three';
 import { blocked, barrHit, caisseHit } from './world.js';
@@ -34,16 +34,12 @@ export function rendre(R, scene, voiture, active, dedans = true) {
   camera.up.set(0, 1, 0).applyQuaternion(me.quaternion);
   camera.lookAt(me.localToWorld(cible.set(0, -.2, z - 6)));
   camera.updateMatrixWorld();
-  const rt = R.getRenderTarget(), visible = me.visible, ombres = R.shadowMap.autoUpdate;
+  const rt = R.getRenderTarget(), visible = me.visible;
   try {
     me.visible = false;
-    R.shadowMap.autoUpdate = false;
-    R.setRenderTarget(e.rt);
-    R.clear();
-    R.render(scene, camera);
+    secondaire(R, scene, camera, e.rt);
   } finally {
     R.setRenderTarget(rt);
-    R.shadowMap.autoUpdate = ombres;
     me.visible = visible;
   }
   e.ecrans.forEach(m => { m.emissiveMap = e.rt.texture; if (!e.actif) m.needsUpdate = true; });

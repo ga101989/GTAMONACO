@@ -3,7 +3,7 @@
    Repère du bâtiment : u vers la droite de celui qui regarde la façade, y vers le haut, d vers la place ; mesures en mètres. */
 import * as THREE from 'three';
 import W, { patch, std, groundH, blocked, lampMap } from './world.js';
-import { D } from './ville.js';
+import { D } from './ville.js'; import { secondaire } from './champ.js';
 import { lin, CREME, Atelier, arc, mur, fond, colonne, balustrade, vase, CLAIR, OCRE, PIERRE, OR, VERT, BRONZE, ARDOISE, NOIR, BOIS, toile, rnd } from './atelier.js'; import hotels, { perronHotel } from './hotels.js'; import station from './station.js'; import stations from './stations.js'; import lavage from './lavage.js'; import douane from './douane.js'; import frontiere from './frontiere.js';
 const C = [188.25, -149.25], UX = [-.5522, .8337], NX = [-.8337, -.5522];      // milieu de la façade, axe u, axe d (x, z)
 const P = (u, d) => [C[0] + u * UX[0] + d * NX[0], C[1] + u * UX[1] + d * NX[1]];
@@ -186,5 +186,5 @@ function perronCasino(x, z) { const a = x - C[0], b = z - C[1], d = a * NX[0] + 
 export function reflet(R, scene, cam, pas) {
   if (!G.pret) return; const d = cam.position.distanceTo(G.ce); if (d > 130) { G.tour = 0; return; } const init = G.tour < 12; if (!init && (d > 60 || !pas || G.n++ % pas)) return; const k = init ? 6 : 1, rt = R.getRenderTarget(), v = G.cache.map(m => m.visible), rend = () => { G.cache.forEach((m, i) => m.visible = v[i]); R.shadowMap.needsUpdate = au; }, au = R.shadowMap.needsUpdate, cc = G.cube.children; G.cache.forEach(m => m.visible = false); R.shadowMap.needsUpdate = false; if (init && G.tour && G.n++ % 40) { rend(); return; }
   if (G.cube.coordinateSystem !== R.coordinateSystem) { G.cube.coordinateSystem = R.coordinateSystem; G.cube.updateCoordinateSystem(); } const T = G.cube.renderTarget; T.texture.generateMipmaps = false;
-  for (let i = 0; i < k; i++) { const f = G.face = (G.face + 1) % 6; if (f === 5) T.texture.generateMipmaps = true; R.setRenderTarget(T, f); R.clear(); R.render(scene, cc[f]); T.texture.generateMipmaps = false; } if (init) G.tour += 1; R.setRenderTarget(rt); rend();
+  for (let i = 0; i < k; i++) { const f = G.face = (G.face + 1) % 6; if (f === 5) T.texture.generateMipmaps = true; secondaire(R, scene, cc[f], T, { face: f, prete: i > 0 }); T.texture.generateMipmaps = false; } if (init) G.tour += 1; R.setRenderTarget(rt); rend();
 }
